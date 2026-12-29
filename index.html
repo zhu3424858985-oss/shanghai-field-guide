@@ -9084,7 +9084,7 @@ function renderSug(input, box){
   const q = input.value.trim();
   const res = searchAll(q);
   if(!q){
-    box.hidden = true; box.innerHTML = ''; box.__items = []; SUG_AT = -1;
+    box.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); box.innerHTML = ''; box.__items = []; SUG_AT = -1;
     return;
   }
   const byKind = {spot:[], shot:[], food:[], stay:[]};
@@ -9096,7 +9096,7 @@ function renderSug(input, box){
   let html = '', lastK = '';
   shown.forEach(function(it, i){
     if(it.k !== lastK){ html += '<div class="sg-head">' + SEARCH_GROUP[it.k] + '</div>'; lastK = it.k; }
-    html += '<button type="button" class="sg-item" role="option" data-i="' + i + '">' +
+    html += '<button type="button" class="sg-item" id="sg-option-' + i + '" role="option" aria-selected="false" data-i="' + i + '">' +
       '<span class="sg-l"><b>' + esc(it.label) + '</b><i class="sg-t">' + SEARCH_GROUP[it.k] + '</i></span>' +
       '<span class="sg-s">' + esc(it.sub) + '</span></button>';
   });
@@ -9109,6 +9109,8 @@ function renderSug(input, box){
     '<span class="sg-s">百度地图实时检索 · 一键看位置</span></button>';
   box.innerHTML = html;
   box.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+  input.removeAttribute('aria-activedescendant');
   box.__items = shown;
   SUG_AT = -1;
   Array.prototype.forEach.call(box.querySelectorAll('.sg-item[data-i]'), function(b){
@@ -9141,20 +9143,42 @@ function bindSearch(input){
       SUG_AT += (e.key === 'ArrowDown' ? 1 : -1);
       if(SUG_AT < 0) SUG_AT = items.length - 1;
       if(SUG_AT >= items.length) SUG_AT = 0;
-      Array.prototype.forEach.call(items, function(b, k){ b.classList.toggle('on', k === SUG_AT); });
-      items[SUG_AT].scrollIntoView({block:'nearest'});
+      Array.prototype.forEach.call(items, function(b, k){
+        const active = k === SUG_AT;
+        b.classList.toggle('on', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      const activeItem = items[SUG_AT];
+      if(activeItem.id) input.setAttribute('aria-activedescendant', activeItem.id);
+      else input.removeAttribute('aria-activedescendant');
+      activeItem.scrollIntoView({block:'nearest'});
     } else if(e.key === 'Enter'){
       e.preventDefault();
-      const pick = (!box.hidden && SUG_AT >= 0 && box.__items[SUG_AT]) ? box.__items[SUG_AT] : searchAll(input.value)[0];
-      if(pick) openResult(pick);
-      else if(input.value.trim()){ box.hidden = true; webSearch(input.value.trim()); }
+      const activeItem = (!box.hidden && SUG_AT >= 0) ? items[SUG_AT] : null;
+      if(activeItem && activeItem.hasAttribute('data-web')){
+        box.hidden = true;
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        webSearch(input.value.trim());
+      } else {
+        const pick = activeItem ? box.__items[+activeItem.dataset.i] : searchAll(input.value)[0];
+        if(pick) openResult(pick);
+        else if(input.value.trim()){
+          box.hidden = true;
+          input.setAttribute('aria-expanded', 'false');
+          input.removeAttribute('aria-activedescendant');
+          webSearch(input.value.trim());
+        }
+      }
     } else if(e.key === 'Escape'){
       box.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
       input.blur();
     }
   });
   input.addEventListener('blur', function(){
-    setTimeout(function(){ box.hidden = true; }, 140);
+    setTimeout(function(){ box.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }, 140);
   });
 }
 
@@ -9657,7 +9681,7 @@ function renderHome(){
       '<h1>一处一处，<br>把<b>机位</b>、吃法和住哪儿说清楚。</h1>' +
       '<p class="sub">从外滩到崇明，' + SPOTS.length + ' 个地方。每个都写清：多少钱、什么时候去、要不要预约、站哪个位置拍、附近吃什么、能住哪儿、哪些坑别踩——每个机位都配了实拍图和站位示意。收藏几处，我的清单会按天排成一份能照着走的路线；这周在演的戏和正在展的大展，收在「今日演出」。</p>' +
       '<div class="search">' +
-        '<input id="q" type="text" autocomplete="off" ' +
+        '<input id="q" type="text" autocomplete="off" aria-controls="sug" aria-expanded="false" ' +
         'placeholder="试试：外滩 / 古镇 / 博物馆 / 适合拍照 / 免费" aria-label="搜索上海景点">' +
         '<svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">' +
         '<circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>' +
@@ -9674,7 +9698,7 @@ function renderHome(){
     evStrip() +
     '<section class="results-head">' +
       '<span class="lead">全部地方</span>' +
-      '<span class="count" id="count">收录 ' + SPOTS.length + ' 处</span>' +
+      '<span class="count" id="count" aria-live="polite" aria-atomic="true">收录 ' + SPOTS.length + ' 处</span>' +
     '</section>' +
     '<div class="sortrow">' +
       '<div class="sortbtns">' +
@@ -11852,7 +11876,7 @@ fetchWx();
             '<div class="search-panel">' +
               '<div class="search-label-row"><span>搜索地点、机位、美食或住宿</span><em>按 / 快速聚焦</em></div>' +
               '<div class="search">' +
-                '<input id="q" type="search" autocomplete="off" placeholder="试试：外滩 / 古镇 / 夜景 / 免费" aria-label="搜索上海地点">' +
+                '<input id="q" type="search" autocomplete="off" placeholder="试试：外滩 / 古镇 / 夜景 / 免费" aria-label="搜索上海地点" aria-controls="sug" aria-expanded="false">' +
                 '<button type="button" class="q-clear" id="clearQ" aria-label="清空搜索">×</button>' +
                 '<svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>' +
                 '<kbd class="search-kbd">/</kbd>' +
@@ -11874,7 +11898,7 @@ fetchWx();
 
         '<section class="results-head" id="discover">' +
           '<div><small class="eyebrow" style="margin:0">Explore</small><span class="lead">探索上海</span></div>' +
-          '<span class="count" id="count">收录 ' + SPOTS.length + ' 处</span>' +
+          '<span class="count" id="count" aria-live="polite" aria-atomic="true">收录 ' + SPOTS.length + ' 处</span>' +
         '</section>' +
         '<div class="sortrow">' +
           '<div class="sortbtns">' +
