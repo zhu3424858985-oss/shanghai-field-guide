@@ -1,0 +1,23 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f7f3ea;color:#25231f;font:17px/1.9 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main,header{width:min(90%,760px);margin:auto}
+header,nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px}
+header{justify-content:space-between;padding:18px 0;border-bottom:1px solid #dcd3c4}
+header a:first-child,h1,h2,h3{font-family:"Songti SC",STSong,serif;color:#201d19}
+header a:first-child{font-weight:bold;font-size:20px}
+h1,h2,h3{line-height:1.4;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{margin:2em 0 .7em;padding-top:1em;border-top:1px solid #dcd3c4;font-size:25px}
+h3{margin-top:1.4em;font-size:19px;color:#385953}
+p{margin:.6em 0 1.2em}
+.kicker{margin:3em 0 1em;font-size:14px;color:#914124}
+.lead{font-size:20px;color:#555047}
+dl,aside{background:#efe9dc;padding:18px 22px;border-radius:6px;font-size:15px;margin:24px 0}
+dl div{display:flex;padding:5px 0;gap:16px}
+dt{flex:0 0 5em;font-weight:600}
+dd{margin:0}
+a{color:#89391e;text-underline-offset:5px;font-size:15px}
+nav a{padding:8px 0}
+.cta{display:inline-block;background:#873b22;color:white;padding:10px 18px;border-radius:5px;text-decoration:none}
+main{padding-bottom:64px}
+@media(max-width:520px){body{font-size:16px}.lead{font-size:18px}dl div{display:block}aside,dl{padding:15px}}
