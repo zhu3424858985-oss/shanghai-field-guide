@@ -37,6 +37,24 @@ Shanghai Field Guide 是一份可以用来安排上海自由行的旅行指南�
 - **周边美食**　点击餐厅、小吃或咖啡，在高德地图搜索。另列出同区站内攻略中的吃饭选择，没有按实时距离排序。
 - **行程操作**　可从详情中选择日期并加入行程，已经加入的地点会显示所在日期。
 
+### 查票价、开放时间和附近餐厅
+
+在联网地点详情中，以下 5 处会自动显示最近读取的公示资料。每条信息都附有官方链接，读取时间按上海时区显示。
+
+| 景点 | 公示口径 |
+| --- | --- |
+| [共青森林公园](https://english.shanghai.gov.cn/en-Parks/20231229/bbde50232069456e8fab9f33d36174c7.html) | 普通入园与各门关闭时间，含傍晚区域限制 |
+| [世纪公园](https://www.shanghai.gov.cn/pdwl/index.html) | 普通入园和常规开放时间 |
+| [上海植物园](https://english.shanghai.gov.cn/en-Parks/20231220/bfe6a47b21c74edd96d6aa6e547be48c.html) | 大门、另收费区域和分季节开放时间 |
+| [上海海洋水族馆](https://www.sh-aquarium.com/FrequentlyAskedQuestions/index.aspx?lcid=13) | 成人标准票与官网营业时间 |
+| [上海野生动物园](https://english.shanghai.gov.cn/en-ScenicSpots/20231205/ac82911b43d14df989ef083d558475b9.html) | 成人标准日票与公示中明确列出的季节时段 |
+
+公示数据不代表售票系统的实时成交价、余票、优惠或临时闭园通知，也不会自动覆盖行程预算。读取失败或超过 24 小时未更新时，显示带核对日期的备用资料。其他地点可按需查地图的收费与开放标签，缺失项显示待查。
+
+**餐厅距离**　在站内景点或联网地点详情中点击餐厅距离按钮，查看 1.5 公里内最多 6 个有名称的餐饮点。按地图标注点或边界包围盒中心计算球面直线距离，点击餐厅可去高德定位。步行距离、园区出口和过江路线可能差异很大。没有唯一匹配或查不到餐厅时，不推算同区店铺距离。
+
+**数据与隐私**　不请求游客位置。公示和地图文件由 GitHub 托管。优先在浏览器内匹配上海地图快照，快照缺少匹配、无餐饮结果或超过 72 小时时会尝试 Overpass 查询，发送景点名称和匹配到的景点坐标。查询成功后在当前页面缓存 30 分钟。地图数据来自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，由 [Geofabrik](https://download.geofabrik.de/asia/china/shanghai/index.html) 提供上海区域提取文件。[派生地图数据](https://github.com/zhu3424858985-oss/shanghai-field-guide/blob/visitor-data/dining.json) 按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。
+
 ## 其他功能
 
 | 页面 | 可以做什么 |
@@ -65,7 +83,11 @@ Shanghai Field Guide 是一份可以用来安排上海自由行的旅行指南�
 | `guides/*.html` | 43 篇景点攻略和一篇三日游路线 |
 | `guides/guide.css` | 独立攻略共用样式 |
 | [sitemap.xml](https://zhu3424858985-oss.github.io/shanghai-field-guide/sitemap.xml) | 首页与 44 篇攻略，共 45 个公开网址 |
+| `refresh-visits.py`、`.github/workflows/visits.yml` | 每天北京时间 08:23、14:23、20:23 计划读取公开资料，写入独立分支 `visitor-data` 的 `visits.json` |
+| `build-dining.py`、`.github/workflows/dining.yml` | 每天北京时间 05:36 计划生成 `visitor-data` 分支的 `dining.json` |
 | `README.md` | 使用说明和维护流程 |
+
+两个数据任务都可在 GitHub Actions 中手动运行。定时任务可能延迟。新增公示来源时，同步维护解析规则、前端的 `VISIT_SOURCES` 和备用资料日期，检查任务日志与生成文件。
 
 ### 本地预览
 
