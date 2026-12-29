@@ -1,0 +1,37 @@
+name: Shanghai map snapshot
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '36 21 * * *'
+  push:
+    branches: [main]
+    paths: ['build-dining.py', '.github/workflows/dining.yml']
+permissions:
+  contents: write
+concurrency: visitor-data
+jobs:
+  dining:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Extract Shanghai dining and attractions
+        run: |
+          python3 -m venv /tmp/geo
+          /tmp/geo/bin/pip install --only-binary=:all: osmium==4.2.0
+          curl -fsSL --retry 2 --max-time 180 https://download.geofabrik.de/asia/china/shanghai/shanghai-latest.osm.pbf -o /tmp/shanghai.osm.pbf
+          /tmp/geo/bin/python build-dining.py
+      - name: Publish only the derived map data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I - <<'PY'
+          import subprocess,json,base64,os
+          path='repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/dining.json'
+          sha=subprocess.check_output(['gh','api',path+'?ref=visitor-data','--jq','.sha']).decode().strip()
+          content=base64.b64encode(open('/tmp/dining.json','rb').read()).decode()
+          data=dict(sha=sha,branch='visitor-data',message='Refresh OSM Shanghai dining and attractions',content=content)
+          subprocess.run(['gh','api',path,'--method','PUT','--input','-','--silent'],input=json.dumps(data).encode(),check=True)
+          PY
