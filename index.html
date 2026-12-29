@@ -3137,6 +3137,13 @@ body.is-detail .site-head{
   }
 }
 
+  
+.plan-prefs{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 18px;padding:12px 14px;border:1px solid var(--line);background:var(--paper2)}
+.plan-prefs label{font-size:12.5px;color:var(--muted)}
+.plan-prefs select,.plan-prefs button{font:inherit;font-size:12.5px;padding:7px 10px;border:1px solid #ddd2ba;background:#fffdf9;color:var(--ink);border-radius:2px}
+.plan-prefs button{cursor:pointer;border-color:var(--accent);color:var(--accent)}
+.plan-prefs small{flex-basis:100%;font-size:11.5px;color:var(--muted);line-height:1.6}
+@media print{.plan-prefs{display:none !important}}
   </style>
 </head>
 <body>
@@ -9879,7 +9886,10 @@ function planState(){
 }
 function savePlan(st){ try{ localStorage.setItem(PLAN_KEY, JSON.stringify(st)); }catch(e){} }
 
-function autoAlloc(ids, days){
+function autoAlloc(ids, days, prefs){
+  prefs = prefs || {};
+  const paceHours = { relaxed: 5.5, balanced: 7, packed: 8.5 };
+  const dailyTarget = paceHours[prefs.pace] || paceHours.balanced;
   const byZone = {};
   ids.forEach(function(id){
     const m = META[id];
@@ -9893,7 +9903,7 @@ function autoAlloc(ids, days){
       const h = META[id].hrs;
       let same = null, best = null;
       bins.forEach(function(b){
-        if(b.hrs + h > 8) return;
+        if(b.hrs + h > dailyTarget) return;
         /* 只和“路上 45 分钟以内”的已排项同组，远郊不硬塞 */
         const near = b.items.every(function(x){ return travelLeg(x, id)[0] <= 45; });
         if(near && b.items.some(function(x){ return META[x].zk === z; })){
@@ -9904,7 +9914,8 @@ function autoAlloc(ids, days){
       let empty = null;
       bins.forEach(function(b){ if(!b.items.length && (!empty || b.hrs < empty.hrs)) empty = b; });
       let t = same || empty || best;
-      if(!t){ t = { items: [], hrs: 0 }; bins.push(t); }
+      /* 偏好时长是目标而非硬限制：景点无法拆分时仍留在用户选定的天数内。 */
+      if(!t){ t = bins.reduce(function(a, b){ return !a || b.hrs < a.hrs ? b : a; }, null); }
       t.items.push(id);
       t.hrs += h;
     });
@@ -9925,7 +9936,8 @@ function reconcilePlan(){
   if(!st.days || st.days < 1){
     const t = ids.reduce(function(x, id){ return x + (META[id] ? META[id].hrs : 2); }, 0);
     st.days = Math.max(1, Math.min(5, Math.ceil(t / 7)));
-    st.alloc = autoAlloc(ids, st.days);
+    st.prefs = st.prefs || { pace: 'balanced' };
+    st.alloc = autoAlloc(ids, st.days, st.prefs);
     if(st.alloc.length > st.days && st.alloc.length <= 5){ st.days = st.alloc.length; }
     savePlan(st);
     return st;
@@ -10425,6 +10437,16 @@ function renderPlan(){
       '<p class="eyebrow">My Trip</p>' +
       '<h1>我的行程</h1>' +
       '<div class="plan-days"><span>排几天</span>' + dayBtns + '</div>' +
+      '<div class="plan-prefs">' +
+        '<label for="tripPace">每天的旅行节奏</label>' +
+        '<select id="tripPace" aria-label="每天的旅行节奏">' +
+          '<option value="relaxed"' + ((st.prefs && st.prefs.pace === 'relaxed') ? ' selected' : '') + '>舒适慢游 · 约 5.5 小时景点</option>' +
+          '<option value="balanced"' + ((!st.prefs || !st.prefs.pace || st.prefs.pace === 'balanced') ? ' selected' : '') + '>均衡安排 · 约 7 小时景点</option>' +
+          '<option value="packed"' + ((st.prefs && st.prefs.pace === 'packed') ? ' selected' : '') + '>紧凑高效 · 约 8.5 小时景点</option>' +
+        '</select>' +
+        '<button type="button" id="rebuildPlan">按节奏重新安排</button>' +
+        '<small>这是每日景点游览时长目标，不含交通和用餐；景点不可拆分时可能略超。</small>' +
+      '</div>' +
       '<div class="plan-stat">' +
         '<div>地方<b>' + all.length + '<small> 处</small></b></div>' +
         '<div>走完大约<b>' + Math.round(totHrs * 10) / 10 + '<small> 小时</small></b></div>' +
@@ -10471,11 +10493,26 @@ function renderPlan(){
     b.addEventListener('click', function(){
       const n = Number(b.getAttribute('data-days'));
       st.days = n;
-      st.alloc = autoAlloc(all, n);
+      st.alloc = autoAlloc(all, n, st.prefs);
       savePlan(st);
       renderPlan();
     });
   });
+  const paceSel = document.getElementById('tripPace');
+  if(paceSel) paceSel.addEventListener('change', function(){
+    st.prefs = st.prefs || {};
+    st.prefs.pace = paceSel.value;
+    savePlan(st);
+  });
+  const rebuild = document.getElementById('rebuildPlan');
+  if(rebuild) rebuild.addEventListener('click', function(){
+    st.prefs = st.prefs || {};
+    st.prefs.pace = paceSel ? paceSel.value : 'balanced';
+    st.alloc = autoAlloc(all, st.days, st.prefs);
+    savePlan(st);
+    renderPlan();
+  });
+
   Array.prototype.forEach.call(app.querySelectorAll('[data-up]'), function(b){
     b.addEventListener('click', function(){ moveWithin(b.getAttribute('data-up'), -1); });
   });
