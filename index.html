@@ -9754,7 +9754,6 @@ function renderHome(){
     });
   });
 
-  document.getElementById('planLink').addEventListener('click', function(){ syncPlanCount(); });
 
   updateGrid();
 }
@@ -10591,7 +10590,7 @@ function renderPlan(){
         '<small>这是每日景点游览时长目标，不含交通和用餐；景点不可拆分时可能略超。</small>' +
       '</div>' + 
       '<fieldset class="plan-interest"><legend>旅行兴趣（可多选）</legend>' + TRIP_INTERESTS.map(function(x){ return '<label><input type="checkbox" data-interest="' + x[0] + '"' + ((st.prefs && st.prefs.interests || []).indexOf(x[0]) > -1 ? ' checked' : '') + '> ' + x[1] + '</label>'; }).join('') + '</fieldset>' +
-      '<div class="plan-companion"><label for="tripCompanion">同行人群</label><select id="tripCompanion">' + [['solo','独自旅行'],['couple','情侣'],['friends','朋友'],['family','亲子家庭'],['senior','带长辈']].map(function(x){ return '<option value="' + x[0] + '"' + ((st.prefs && st.prefs.companion || 'solo') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><small>亲子 / 带长辈会采用更保守的每日游览时长目标；具体无障碍、儿童设施仍需逐地点核实。</small></div>';
+      '<div class="plan-companion"><label for="tripCompanion">同行人群</label><select id="tripCompanion">' + [['solo','独自旅行'],['couple','情侣'],['friends','朋友'],['family','亲子家庭'],['senior','带长辈']].map(function(x){ return '<option value="' + x[0] + '"' + ((st.prefs && st.prefs.companion || 'solo') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><small>亲子 / 带长辈会采用更保守的每日游览时长目标；具体无障碍、儿童设施仍需逐地点核实。</small></div>' +
       '<div class="plan-stat">' +
         '<div>地方<b>' + all.length + '<small> 处</small></b></div>' +
         '<div>走完大约<b>' + Math.round(totHrs * 10) / 10 + '<small> 小时</small></b></div>' +
@@ -12093,8 +12092,6 @@ fetchWx();
       });
     }
 
-    const planLink = document.getElementById('planLink');
-    if(planLink) planLink.addEventListener('click', function(){ syncPlanCount(); });
 
     updateGrid();
     syncPlanCount();
