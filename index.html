@@ -100,6 +100,7 @@ body.is-detail .mini-search{display:block}
 .card .hit{font-size:11px;color:var(--accent);margin-top:6px;letter-spacing:.02em}
 .sg-web{background:rgba(61,90,97,.05);border-top:1px solid var(--line);margin-top:4px}
 .sg-web b{color:var(--water)}
+.online-add{display:inline-flex;align-items:stretch;gap:5px}.online-add select,.web-item .online-add button,.remove-online{font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:#fffdf8;color:var(--ink);cursor:pointer}.web-item .online-add button{background:#884127;color:white}.web-item .acts{max-width:100%}.web-item h4{overflow-wrap:anywhere}.online-note{margin:12px 0;font-size:14px;color:#883d20}@media(max-width:820px){.web-item{flex-wrap:wrap}}
 .web-box{margin:0 0 24px;border:1px solid var(--line);background:#fffdf8;padding:16px 18px}
 .web-box[hidden]{display:none}
 .web-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:11.5px;letter-spacing:.06em;color:var(--muted)}
@@ -8919,6 +8920,71 @@ function mapUrlFor(it){
   return (it.lat != null) ? amapURI(it.lng, it.lat, it.name) : amapSearchURI(it.name);
 }
 
+// The ID carries only public place data, so shared routes also work in a fresh browser.
+function onlineStop(id){
+  if(typeof id !== 'string' || !/^web_[a-f0-9]{4,640}$/.test(id) || id.length%4) return null;
+  const value = id.slice(4).replace(/.{4}/g, function(h){ return String.fromCharCode(parseInt(h,16)); });
+  const parts = value.split('|');
+  if(parts.length!==2 || !parts[0].trim() || /[<>\x00-\x1f]/.test(value)) return null;
+  try{ encodeURIComponent(value); }catch(e){ return null; }
+  return {name:parts[0], addr:parts[1]};
+}
+function tripId(it){
+  const known = SPOTS.find(function(s){ return s.name === it.name; });
+  if(known) return known.id;
+  const value = [it.name, it.addr || ''].join('|');
+  const id = 'web_' + value.split('').map(function(c){ return c.charCodeAt(0).toString(16).padStart(4,'0'); }).join('');
+  return onlineStop(id) ? id : '';
+}
+function districtOf(id){
+  const place = onlineStop(id) || SPOTS.find(function(s){ return s.id===id; });
+  const match = String(place && (place.addr || place.area) || '').match(/黄浦区|徐汇区|长宁区|静安区|普陀区|虹口区|杨浦区|闵行区|宝山区|嘉定区|浦东新区|金山区|松江区|青浦区|奉贤区|崇明区/);
+  return match ? match[0] : '';
+}
+function suggestDay(days,id){
+  const area = districtOf(id);
+  let choice=0, best=Infinity;
+  days.forEach(function(d,i){
+    const hours = d.reduce(function(sum,x){ return sum+spotHrs(x); },0);
+    const nearby = area && d.some(function(x){ return districtOf(x)===area; });
+    const cost = hours + Math.max(0,hours+spotHrs(id)-7)*3 - (nearby ? 6 : 0);
+    if(cost<best){ best=cost; choice=i; }
+  });
+  return choice;
+}
+function onlineControls(it){
+  const id=tripId(it);
+  if(!id) return '';
+  const st=planState();
+  const alloc=favList().length && st.alloc.length ? st.alloc : [[]];
+  const current=alloc.findIndex(function(d){ return d.includes(id); });
+  if(isFav(id)) return '<a href="#/plan">' + (current<0?'已加入行程':'已加入第 '+(current+1)+' 天') + ' →</a>';
+  const choice=suggestDay(alloc,id);
+  let options='';
+  for(let i=0;i<5;i++) options+='<option value="'+i+'"'+(choice===i?' selected':'')+'>第 '+(i+1)+' 天</option>';
+  return '<span class="online-add"><select aria-label="'+esc(it.name)+'加入哪一天">'+options+'</select>'+
+    '<button type="button" data-trip-add="'+id+'">加入行程</button></span>';
+}
+function addTripStop(id,day){
+  if(!(onlineStop(id) || SPOTS.some(function(s){ return s.id===id; })) || !Number.isInteger(day) || day<0 || day>4) return;
+  if(isFav(id)) return;
+  const ids=favList();
+  const st=ids.length ? reconcilePlan() : {alloc:[],days:0};
+  while(st.alloc.length<=day) st.alloc.push([]);
+  st.days=st.alloc.length;
+  st.alloc[day].push(id);
+  localStorage.setItem(FAV_KEY,JSON.stringify(ids.concat(id)));
+  try{ localStorage.setItem(PLAN_KEY,JSON.stringify(st)); }
+  catch(e){ localStorage.setItem(FAV_KEY,JSON.stringify(ids)); throw e; }
+  syncPlanCount();
+}
+function tripLink(id){
+  const place=onlineStop(id);
+  return place ? '<a target="_blank" rel="noopener" href="'+esc(amapSearchURI(place.name))+'">'+esc(place.name)+' ↗</a>' :
+    '<a href="#/spot/'+id+'">'+esc(spotName(id))+'</a>';
+}
+const ONLINE_NOTE='联网地点每处暂留 2 小时，相关路段暂留 30 分钟。其门票和交通费未计入合计，请另查价格、路程与开放时间。';
+
 function webBoxHead(title, sub, q){
   return '<div class="web-h"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span>' +
     '<button class="x" type="button" aria-label="收起联网结果">×</button></div>';
@@ -8928,13 +8994,13 @@ function renderWebResults(q, items, box){
   window.__webFeats = items;
   if(!items.length){
     box.innerHTML = webBoxHead('联网也没搜到「' + q + '」', '换个说法试试', q) +
-      '<p class="web-note">百度地图里也没有这个名字。可以直接在地图上找：' +
+      '<p class="web-note">没有匹配到上海的地点。也可以直接在地图上找：' +
       '<a href="' + amapSearchURI(q) + '" target="_blank" rel="noopener">高德搜索「' + esc(q) + '」</a></p>';
     box.querySelector('.x').onclick = function(){ box.hidden = true; };
     return;
   }
   const favs = webFavs();
-  let html = webBoxHead('联网搜到 ' + items.length + ' 个「' + q + '」', '数据来自百度地图 · 点开即定位');
+  let html = webBoxHead('联网搜到 ' + items.length + ' 个「' + q + '」', '百度地图提供地点 · 高德地图查位置');
   html += '<ul class="web-list">';
   items.slice(0, 10).forEach(function(it, i){
     const isFav = favs.some(function(x){ return x.name === it.name; });
@@ -8944,10 +9010,9 @@ function renderWebResults(q, items, box){
       '<div class="acts">' +
         '<a href="' + mapUrlFor(it) + '" target="_blank" rel="noopener">地图打开</a>' +
         '<button type="button" data-wfav="' + i + '">' + (isFav ? '已收藏' : '收藏') + '</button>' +
-      '</div></li>';
+      onlineControls(it) + '</div></li>';
   });
-  html += '</ul><p class="web-note">这些是站内没收录的地方，只给名字与所在区、没有攻略和机位。收藏后会出现在「我的清单」最下面的「库外收藏」里，随时点开地图。' +
-    '联网结果来自百度地图的公开检索，站内 17 处的内容仍是人工核对过的。</p>';
+  html += '</ul><p class="web-note">选好日期后点击「加入行程」，可在「我的清单」调整顺序。只想先存起来，可以点「收藏」。</p>';
   box.innerHTML = html;
   box.querySelector('.x').onclick = function(){ box.hidden = true; };
 }
@@ -8957,6 +9022,7 @@ async function webSearch(q){
   const box = document.getElementById('webBox');
   if(!box || !q) return;
   const my = ++WEB_REQ;
+  box.dataset.query=q;
   box.hidden = false;
   box.innerHTML = webBoxHead('联网搜索「' + q + '」', '正在查百度地图…', q);
   box.querySelector('.x').onclick = function(){ box.hidden = true; };
@@ -8966,7 +9032,7 @@ async function webSearch(q){
     if(my !== WEB_REQ) return;
     const seen = {};
     const items = (d.s || []).map(parseSu).filter(function(x){
-      if(!x || seen[x.name]) return false;
+      if(!x || !/上海/.test(x.addr) || seen[x.name]) return false;
       seen[x.name] = 1;
       return true;
     });
@@ -8993,13 +9059,13 @@ function webFavBlock(){
   const list = webFavs();
   if(!list.length) return '';
   return '<section class="block webfav"><h2>库外收藏 · ' + list.length + ' 处</h2>' +
-    '<p class="food-legend">从互联网搜到、站内没有攻略的地点，只作位置参考。点「地图打开」直接跳到地图里看。</p>' +
+    '<p class="food-legend">可把收藏加入指定日期。删除这里的收藏不会移除已安排的行程。</p>' +
     '<ul class="web-list">' + list.map(function(x, i){
       return '<li class="web-item"><div>' +
         '<h4>' + esc(x.name) + '<i class="wtyp">' + esc(x.type || '地点') + '</i></h4>' +
         '<p class="meta">' + esc(x.addr || '') + '</p></div>' +
         '<div class="acts"><a href="' + mapUrlFor(x) + '" target="_blank" rel="noopener">地图打开</a>' +
-        '<button type="button" data-wdel="' + i + '">删掉</button></div></li>';
+        onlineControls(x) + '<button type="button" data-wdel="' + i + '">删掉</button></div></li>';
     }).join('') + '</ul></section>';
 }
 
@@ -9293,6 +9359,11 @@ function refreshTags(){
 }
 
 function updateGrid(){
+  const online=document.getElementById('webBox');
+  if(online && online.dataset.query!==state.q.trim()){
+    WEB_REQ++;
+    online.hidden=true;
+  }
   const grid = document.getElementById('grid');
   const count = document.getElementById('count');
   if(!grid) return;
@@ -9874,6 +9945,7 @@ Object.keys(TRAVEL_RAW).forEach(function(k){
 function mrange(n){ return n + '–' + (n + 8); }
 
 function travelLeg(a, b){
+  if(onlineStop(a) || onlineStop(b)) return [30,0,'预留时间，车费待查'];
   const x = META[a], y = META[b];
   if(!x || !y) return [30, 4, ''];
   const k = x.zk + '|' + y.zk;
@@ -9978,6 +10050,7 @@ const WALK_GROUPS = [
   ['松江','guangfulin','chenshan','taishixiaozhen','zuibaichi']
 ];
 function neighborhood(id){
+  if(onlineStop(id)) return districtOf(id) || "联网地点";
   const group = WALK_GROUPS.find(function(row){ return row.indexOf(id) > 0; });
   return group ? group[0] : spotName(id);
 }
@@ -10079,6 +10152,10 @@ function autoAlloc(ids, days, prefs){
       t.hrs += h;
     });
   });
+  const scheduled=bins.map(function(b){ return b.items; });
+  ids.filter(onlineStop).forEach(function(id){
+    scheduled[suggestDay(scheduled,id)].push(id);
+  });
   const filled = bins.filter(function(b){ return b.items.length; });
   while(filled.length < days) filled.push({ items: [], hrs: 0 });
   return filled.map(function(b, i){
@@ -10126,7 +10203,7 @@ function dayStats(items){
   const legs = [];
   items.forEach(function(id){
     const m = META[id];
-    if(!m) return;
+    if(!m){ if(onlineStop(id)) hrs+=spotHrs(id); return; }
     hrs += m.hrs; price += m.price;
   });
   for(let i = 1; i < items.length; i++){
@@ -10138,7 +10215,7 @@ function dayStats(items){
   return { hrs: hrs, price: price, move: move, fee: fee, legs: legs };
 }
 
-function spotName(id){ const s = SPOTS.find(function(x){ return x.id === id; }); return s ? s.name : id; }
+function spotName(id){ const s = onlineStop(id) || SPOTS.find(function(x){ return x.id === id; }); return s ? s.name : id; }
 function spotHrs(id){ const m = META[id]; return m ? m.hrs : 2; }
 function spotPrice(id){ const m = META[id]; return m ? m.price : 0; }
 
@@ -10159,12 +10236,12 @@ function parseSharePlan(){
   const p = {};
   h.slice(i + 1).split('&').forEach(function(kv){
     const k = kv.split('=');
-    p[k[0]] = decodeURIComponent(k[1] || '');
+    try{ p[k[0]] = decodeURIComponent(k[1] || ''); }catch(e){ return null; }
   });
   if(!p.a) return null;
   const alloc = p.a.split('%7C').join('|').split('|').map(function(d){
     return d ? d.split(',').filter(function(id){
-      return SPOTS.some(function(s){ return s.id === id; });
+      return onlineStop(id) || SPOTS.some(function(s){ return s.id === id; });
     }) : [];
   });
   const days = Math.max(1, Math.min(5, parseInt(p.d || alloc.length, 10) || alloc.length));
@@ -10206,6 +10283,10 @@ function applyShared(sh, keepOld){
   syncPlanCount();
 }
 
+function knownCost(ids,value){
+  if(!ids.some(onlineStop)) return '¥'+value;
+  return value ? '¥'+value+' 起（部分待查）' : '待查';
+}
 function planBudget(st){
   const ids = [];
   st.alloc.forEach(function(d){ d.forEach(function(id){ ids.push(id); }); });
@@ -10242,19 +10323,21 @@ function planText(st){
     const t = dayStats(d);
     lines.push('Day ' + (i + 1) + '｜' + d.map(function(id){
       return spotName(id) + ' ' + spotHrs(id) + 'h';
-    }).join(' → ') + '（约 ' + t.hrs + ' 小时 · 门票 ¥' + t.price + ' · 路上 ' + mrange(t.move) + ' 分钟）');
+    }).join(' → ') + '（约 ' + t.hrs + ' 小时 · 门票 ' + knownCost(d,t.price) + ' · 路上 ' + mrange(t.move) + ' 分钟）');
   });
   if(st.notes){
     st.alloc.forEach(function(_, i){
       if(st.notes[i] && st.notes[i].trim()) lines.push('　Day ' + (i + 1) + ' 备注：' + st.notes[i].trim());
     });
   }
-  lines.push('合计：' + ids.length + ' 处，约 ' + hrs + ' 小时，学生票 ¥' + price + '，地铁约 ¥' + fee);
+  if(ids.some(onlineStop)) lines.push(ONLINE_NOTE);
+  lines.push('合计：' + ids.length + ' 处，约 ' + hrs + ' 小时，学生票 ' + knownCost(ids,price) + '，地铁约 ' + knownCost(ids,fee));
   return lines.join('\n');
 }
 
 function budgetBlock(st){
   const b = planBudget(st);
+  const stops=st.alloc.flat();
   const hotels = stayList();
   const opts = ['<option value="">不住店（住家里 / 当天往返）</option>'].concat(hotels.map(function(h){
     return '<option value="' + h.key + '"' + (st.hotel === h.key ? ' selected' : '') + '>' +
@@ -10269,13 +10352,13 @@ function budgetBlock(st){
       '</div>' +
     '</div>' +
     '<ul class="bg-list">' +
-      '<li><span>门票</span><b>¥' + b.ticket + '</b></li>' +
-      '<li><span>市内交通</span><b>¥' + b.fee + '</b></li>' +
+      '<li><span>门票</span><b>' + knownCost(stops,b.ticket) + '</b></li>' +
+      '<li><span>市内交通</span><b>' + knownCost(stops,b.fee) + '</b></li>' +
       '<li><span>餐饮</span><b>¥' + b.meal + '</b><em>' + b.mealDays + ' 天 × ¥' + b.rate + '</em></li>' +
       '<li><span>住宿</span><b>' + (b.hotel ? '¥' + b.stay : '—') + '</b><em>' + (b.hotel ? b.nights + ' 晚 × ¥' + b.hotel.price : '未选') + '</em></li>' +
     '</ul>' +
-    '<div class="bg-line"><span>门票 + 市内交通</span><b>¥' + b.hard + '</b></div>' +
-    '<div class="bg-total"><span>全程人均估算</span><b>¥' + b.total + '</b></div>' +
+    '<div class="bg-line"><span>门票 + 市内交通</span><b>' + knownCost(stops,b.hard) + '</b></div>' +
+    '<div class="bg-total"><span>全程人均估算</span><b>' + knownCost(stops,b.total) + '</b></div>' +
     '<label class="bg-hotel"><span>住哪儿</span><select id="hotelSel">' + opts + '</select></label>' +
     '<p class="bg-note">餐饮和住宿是经验值，不是报价：餐标按一天三顿的普通吃法，住宿按所选那家的起步价乘晚数。门票用的是学生价或最低档。</p>' +
   '</div>';
@@ -10340,7 +10423,7 @@ function buildGuide(st){
     if(!d.length) return;
     let t = 9 * 60, lunchDone = false;
     const rows = [];
-    if(d.length === 1){
+    if(d.length === 1 && !onlineStop(d[0])){
       const id = d[0];
       (PLANS[id] || []).forEach(function(r){
         rows.push({ plan:true, t:r[0], h:r[1], d:r[2] });
@@ -10374,8 +10457,8 @@ function buildGuide(st){
         t += 45;
       }
     });
-    out.push({ di:di, zone:zoneName(META[d[0]].zk), ids:d, single:false, rows:rows,
-      start:9 * 60, end:t, lastId:d[d.length - 1], stay:gdStayFor(META[d[d.length - 1]].zk, d[d.length - 1]),
+    out.push({ di:di, zone:onlineStop(d[0]) ? neighborhood(d[0]) : zoneName(META[d[0]].zk), ids:d, single:false, rows:rows,
+      start:9 * 60, end:t, lastId:d[d.length - 1], stay:onlineStop(d[d.length-1]) ? null : gdStayFor(META[d[d.length - 1]].zk, d[d.length - 1]),
       sun:monthTip(), hrs:d.reduce(function(a, id){ return a + spotHrs(id); }, 0),
       price:d.reduce(function(a, id){ return a + spotPrice(id); }, 0),
       fee:dayStats(d).fee });
@@ -10400,7 +10483,7 @@ function guideBlock(st){
   const mt = monthTip();
   const head = '<section class="guide" id="guide">' +
     '<p class="eyebrow">Route Guide</p>' +
-    '<h2>攻略路线</h2>' +
+    '<h2>攻略路线</h2>' + (e.ids.some(onlineStop) ? '<p class="online-note">'+ONLINE_NOTE+'</p>' : '') +
     '<p class="gd-sub">照你收藏的 <b>' + e.ids.length + '</b> 处排成 <b>' + e.days + '</b> 天：每段写清几点到、先拍哪两个机位、在哪儿吃饭、晚上住哪。' +
       '时刻按 9:00 出发、平峰交通算，' + mt.m + ' 月的天光按日落 ' + mt.sunset + '、蓝调 ' + mt.blue + ' 走。</p>' +
     '<div class="gd-actions">' +
@@ -10411,7 +10494,7 @@ function guideBlock(st){
   const body = g.map(function(d){
     const rows = d.rows.map(function(r){
       if(r.move){
-        return '<li class="gd-move">↓ 地铁 / 步行 ' + mrange(r.mins) + ' 分钟 · ¥' + r.fee +
+        return '<li class="gd-move">↓ 地铁 / 步行 ' + mrange(r.mins) + ' 分钟' + (r.fee ? ' · ¥'+r.fee : '') +
           (r.note ? '（' + r.note + '）' : '') + ' → ' + r.to + '</li>';
       }
       if(r.lunch){
@@ -10431,14 +10514,14 @@ function guideBlock(st){
       const nightNote = (allNight && r.arr < toMin(monthTip().light))
         ? '<p class="gd-avoid">这处好机位都在入夜后出片：白天先踩点记站位，蓝调前后回来补一张。</p>' : '';
       return '<li class="gd-stop"><time>' + fmtMin(r.arr) + '–' + fmtMin(r.dep) + '</time>' +
-        '<div class="gd-b"><b><a href="#/spot/' + r.id + '">' + r.name + '</a></b>' +
-        '<span class="gd-m">' + r.hrs + ' 小时 · ' + (r.price ? '学生票 ¥' + r.price : '免费') + '</span>' +
+        '<div class="gd-b"><b>' + tripLink(r.id) + '</b>' +
+        '<span class="gd-m">' + r.hrs + ' 小时 · ' + (onlineStop(r.id) ? '票价待查' : r.price ? '学生票 ¥' + r.price : '免费') + '</span>' +
         shots + avoid + nightNote + '</div></li>';
     }).join('');
 
     const head2 = '<div class="gd-dayh"><b>Day ' + (d.di + 1) + '</b><span>' + d.zone + ' · ' + d.ids.length + ' 处 · ' +
       (d.single ? '按它自己的时间轴走' : fmtMin(d.start) + '–' + fmtMin(d.end) + ' · 约 ' + d.hrs + ' 小时') +
-      ' · 门票 ¥' + d.price + (d.fee ? ' · 地铁 ¥' + d.fee : '') + '</span></div>';
+      ' · 门票 ' + knownCost(d.ids,d.price) + (d.fee ? ' · 地铁 ¥' + d.fee : '') + '</span></div>';
 
     const sun = d.sun
       ? '<p class="gd-sun">' + d.sun.m + ' 月天光：日落 ' + d.sun.sunset + ' · 蓝调 ' + d.sun.blue + ' · 亮灯约 ' + d.sun.light +
@@ -10466,7 +10549,7 @@ function guideBlock(st){
   }).join('');
 
   return head + body +
-    '<p class="gd-end">全部 ' + e.ids.length + ' 处 · 约 ' + e.hrs + ' 小时 · 门票 ¥' + e.price + ' · 地铁 ¥' + e.fee +
+    '<p class="gd-end">全部 ' + e.ids.length + ' 处 · 约 ' + e.hrs + ' 小时 · 门票 ' + knownCost(e.ids,e.price) + ' · 地铁 ' + knownCost(e.ids,e.fee) +
     '。时刻是平峰估算，早晚高峰各加 10–20 分钟；闭馆日、预约和票价出发前再核一遍官方公告。</p>' +
     '</section>';
 }
@@ -10476,7 +10559,8 @@ function guideText(st){
   const e = gdEnd(st, g);
   const L = [];
   L.push('上海 ' + e.days + ' 天 · ' + e.ids.length + ' 处 · 攻略路线');
-  L.push('合计约 ' + e.hrs + ' 小时 · 门票 ¥' + e.price + ' · 地铁 ¥' + e.fee);
+  if(e.ids.some(onlineStop)) L.push(ONLINE_NOTE);
+  L.push('合计约 ' + e.hrs + ' 小时 · 门票 ' + knownCost(e.ids,e.price) + ' · 地铁 ' + knownCost(e.ids,e.fee));
   L.push('');
   g.forEach(function(d){
     L.push('Day ' + (d.di + 1) + '｜' + d.zone + ' · ' + d.ids.length + ' 处' +
@@ -10484,12 +10568,12 @@ function guideText(st){
     L.push('　天光：日落 ' + d.sun.sunset + ' · 蓝调 ' + d.sun.blue + ' · 亮灯 ' + d.sun.light);
     d.rows.forEach(function(r){
       if(r.move){
-        L.push('　　↓ ' + mrange(r.mins) + ' 分钟 ¥' + r.fee + (r.note ? '（' + r.note + '）' : '') + ' → ' + r.to);
+        L.push('　　↓ ' + mrange(r.mins) + ' 分钟' + (r.fee ? ' ¥'+r.fee : '') + (r.note ? '（' + r.note + '）' : '') + ' → ' + r.to);
         return;
       }
       if(r.lunch){ L.push('　' + fmtMin(r.at) + ' 午饭 · ' + r.name + (r.near ? '（' + r.near + ' 附近' : '（') + (r.per ? '人均 ' + r.per + ' 起）' : '）')); return; }
       if(r.plan){ L.push('　' + r.t + ' ' + r.h + '：' + r.d); return; }
-      L.push('　' + fmtMin(r.arr) + '–' + fmtMin(r.dep) + ' ' + r.name + '（' + r.hrs + 'h · ' + (r.price ? '¥' + r.price : '免费') + '）');
+      L.push('　' + fmtMin(r.arr) + '–' + fmtMin(r.dep) + ' ' + r.name + '（' + r.hrs + 'h · ' + (onlineStop(r.id) ? '票价待查' : r.price ? '¥' + r.price : '免费') + '）');
       r.shots.forEach(function(x){
         L.push('　　机位' + String(x.no).padStart(2, '0') + '｜' + x.name + '：' + x.desc + (x.time ? ' · ' + x.time : ''));
       });
@@ -10585,7 +10669,7 @@ function renderPlan(){
 
   const banner = shared ? (
     '<div class="share-banner">' +
-      '<p>这是' + (shared.title ? '<b>「' + shared.title + '」</b> ' : '') + '分享来的一份行程（' + shared.days + ' 天 · ' + shared.ids.length + ' 处）。你本机已经有自己的清单，所以先没动它。</p>' +
+      '<p>这是' + (shared.title ? '<b>「' + esc(shared.title) + '」</b> ' : '') + '分享来的一份行程（' + shared.days + ' 天 · ' + shared.ids.length + ' 处）。你本机已经有自己的清单，所以先没动它。</p>' +
       '<div class="sb-btns">' +
         '<button type="button" data-share="use">用这份覆盖我的</button>' +
         '<button type="button" data-share="keep">另存为新行程（保留旧的）</button>' +
@@ -10631,8 +10715,9 @@ function renderPlan(){
     const rows = d.length ? d.map(function(id, ri){
       return '<li data-row="' + id + '">' +
         '<span class="idx">' + (ri + 1) + '</span>' +
-        '<a href="#/spot/' + id + '">' + spotName(id) + '</a>' +
-        '<span class="m">' + spotHrs(id) + ' 小时 · ' + (spotPrice(id) ? '学生票 ¥' + spotPrice(id) : '免费') + '</span>' +
+        tripLink(id) +
+        (onlineStop(id) ? '<span class="m">联网地点 · ' + esc(onlineStop(id).addr) + '</span><button class="remove-online" type="button" data-trip-remove="'+id+'">移出行程</button>' : '') +
+        '<span class="m">' + spotHrs(id) + ' 小时 · ' + (onlineStop(id) ? '票价待查' : spotPrice(id) ? '学生票 ¥' + spotPrice(id) : '免费') + '</span>' +
         (rateMap()[id] ? '<span class="score">' + starStr(rateMap()[id].score) + '</span>' : '') +
         '<input class="row-note" data-rnote="' + id + '" placeholder="备注：预约时段 / 集合点 / 雨天备选" value="' + ((st.itemNotes && st.itemNotes[id]) || '').replace(/"/g,'&quot;') + '">' +
         '<span class="mv">' +
@@ -10654,11 +10739,11 @@ function renderPlan(){
     })() : '';
     return '<div class="day">' +
       '<div class="day-h"><h2>Day ' + (di + 1) + '</h2>' + wxDay(di) +
-        '<span>' + (d.length ? d.length + ' 处 · 约 ' + t.hrs + ' 小时 · 门票 ¥' + t.price + ' · 路上 ' + mrange(t.move) + ' 分钟 · 地铁 ¥' + t.fee : '空') + '</span>' +
+        '<span>' + (d.length ? d.length + ' 处 · 约 ' + t.hrs + ' 小时 · 门票 ' + knownCost(d,t.price) + ' · 路上 ' + mrange(t.move) + ' 分钟 · 地铁 ' + knownCost(d,t.fee) : '空') + '</span>' +
       '</div>' +
       dep + dayMapLinks(d) +
       (t.legs.length ? '<p class="legs">' + t.legs.map(function(g){
-        return spotName(g.from) + '→' + spotName(g.to) + '：' + mrange(g.mins) + ' 分钟 ¥' + g.fee + (g.note ? '（' + g.note + '）' : '');
+        return spotName(g.from) + '→' + spotName(g.to) + '：' + mrange(g.mins) + ' 分钟' + (g.fee ? ' ¥'+g.fee : '') + (g.note ? '（' + g.note + '）' : '');
       }).join(' · ') + '</p>' : '') +
       '<ul class="day-list">' + rows + '</ul>' +
       '<textarea class="day-note" data-note="' + di + '" rows="1" placeholder="Day ' + (di + 1) + ' 备注：几点出发、想吃什么、和谁约了…">' + ((st.notes && st.notes[di]) || '') + '</textarea>' +
@@ -10685,10 +10770,10 @@ function renderPlan(){
       '<div class="plan-stat">' +
         '<div>地方<b>' + all.length + '<small> 处</small></b></div>' +
         '<div>走完大约<b>' + Math.round(totHrs * 10) / 10 + '<small> 小时</small></b></div>' +
-        '<div>学生票<b>¥' + totPrice + '</b></div>' +
-        '<div>地铁 + 路上<b>¥' + totFee + '<small> · ' + mrange(totMove) + ' 分钟</small></b></div>' +
+        '<div>学生票<b>' + knownCost(all,totPrice) + '</b></div>' +
+        '<div>地铁 + 路上<b>' + knownCost(all,totFee) + '<small> · ' + mrange(totMove) + ' 分钟</small></b></div>' +
       '</div>' +
-      budgetBlock(st) +
+      (all.some(onlineStop) ? '<p class="online-note">'+ONLINE_NOTE+'</p>' : '') + budgetBlock(st) +
       '<p class="gnote" style="margin-top:14px">时长按每个地方的“建议时长”累加，不含吃饭。路上按片区对片区的距离估（同片区 20 分钟上下、市区跨江 40 分钟、去川沙 55 分钟、去临港 95 分钟），显示的是区间，地铁票按实际线路估——都是平峰估算，早晚高峰要再加 10–20 分钟。</p>' +
     '</section>' +
     days +
@@ -11973,6 +12058,34 @@ document.getElementById('app').addEventListener('click', function(e){
       interests: interests
     });
     renderPlan();
+    return;
+  }
+  const add=e.target.closest('[data-trip-add]');
+  if(add){
+    const day=Number(add.parentNode.querySelector('select').value);
+    try{ addTripStop(add.dataset.tripAdd,day); }
+    catch(err){ alert('未能保存，请检查浏览器的本地存储设置。'); return; }
+    if(location.hash.indexOf('#/plan')===0) renderPlan();
+    else {
+      const link=document.createElement('a');
+      link.href='#/plan';
+      link.textContent='已加入第 '+(day+1)+' 天 · 查看行程 →';
+      add.parentNode.replaceWith(link);
+      link.focus();
+    }
+    return;
+  }
+  const remove=e.target.closest('[data-trip-remove]');
+  if(remove){
+    const id=remove.dataset.tripRemove;
+    if(onlineStop(id) && isFav(id)){
+      toggleFav(id);
+      const st=planState();
+      st.alloc=st.alloc.map(function(d){ return d.filter(function(x){ return x!==id; }); });
+      if(st.itemNotes) delete st.itemNotes[id];
+      savePlan(st);
+      renderPlan();
+    }
     return;
   }
   const wf = e.target.closest('[data-wfav]');
