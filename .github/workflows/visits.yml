@@ -1,0 +1,22 @@
+name: Refresh published visitor information
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 0,6,12 * * *'
+  push:
+    branches: [main]
+    paths: ['refresh-visits.py', '.github/workflows/visits.yml']
+permissions:
+  contents: write
+concurrency: visitor-data
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 refresh-visits.py
+        env:
+          GH_TOKEN: ${{ github.token }}
