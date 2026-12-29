@@ -538,6 +538,12 @@ body.is-detail .plan-link{margin-right:14px}
 .day-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .day-h h2{font-family:var(--serif);font-size:19px;margin:0;font-weight:700}
 .day-h span{font-size:12.5px;color:#7c7566}
+.day-map{margin:14px 0;padding:14px;background:#f5f1e7;border-left:3px solid #a9482b;font-size:14px}
+.map-stops{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.map-stops a{display:inline-flex;align-items:center;min-height:42px;padding:0 12px;border:1px solid #d6c8b0;border-radius:6px;background:#fffdf8;color:#823a24;text-decoration:none;font-size:13px}
+.map-stops a:hover,.map-stops a:focus-visible{border-color:#a9482b;background:#fff}
+.day-map small{color:#665e53}
+@media print{.day-map{display:none}}
 .day-list{list-style:none;margin:10px 0 0;padding:0}
 .day-list li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
 .day-list li.blank{color:#a9a292;font-size:12.5px;border-bottom:0;padding:12px 0}
@@ -9916,11 +9922,20 @@ function alertHTML(s){
 }
 const MEAL_LABEL = { low: '经济', mid: '中等', high: '宽松' };
 const TRIP_INTERESTS = [['classic','经典景点'],['history','历史文化'],['architecture','建筑与摄影'],['food','美食与咖啡'],['nature','自然与公园'],['niche','小众探索']];
+// Primary themes take precedence over incidental mentions in descriptions.
+const PRIMARY_THEMES = {
+  classic: ['bund','yuyuan','wukang','museum','lujiazui','dongfangmingzhu','nanjinglu','disney','shanghaizhongxin'],
+  nature: ['chenshan','binjiang','chongming','baoshanbinjiang','xuhuibinjiang','yangpubinjiang','hanghaigongyuan','lvdao','dongwuyuan','zuibaichi'],
+  food: ['yuyuan','nanjinglu','tianzifang','sinan','xintiandi','shiyigongyuan','qibao','wukang','xinchang','zhujiajiao'],
+  history: ['museum','guangfulin','yuyuan','sihang','jingansi','zhujiajiao','xinchang','zuibaichi','sinan','xintiandi','minfang'],
+  architecture: ['bund','wukang','laochangfang','huazheng','xujiahui','sinan','lujiazui','shanghaizhongxin','zhongshand1','dongfangmingzhu'],
+  niche: ['m50','lvdao','feiyueli','minfang','shiyigongyuan','yangpubinjiang','jiujianglu','huazheng','laochangfang']
+};
 function interestScore(id, prefs){
   const sp = SPOTS.find(function(x){ return x.id === id; }), m = META[id] || {};
   if(!sp || !prefs || !prefs.interests || !prefs.interests.length) return 0;
   const blob = [sp.name, sp.area, sp.keys || [], sp.tagline, sp.intro, m.type, (sp.food || []).map(function(x){ return x[0] + ' ' + x[1]; })].join(' ').toLowerCase();
-  const patterns = {classic:/外滩|豫园|东方明珠|迪士尼|博物馆|天际线|地标|经典|热门|城隍庙/,history:/历史|老建筑|古建筑|遗址|博物馆|纪念馆|古镇|老街|园林|古寺|石库门|名人/,architecture:/建筑|摄影|机位|天际线|桥|立面|街区|弄堂|洋房|工业遗产|城市景观/,food:/美食|咖啡|餐饮|小吃|糕团|菜馆|餐厅|茶馆|甜品|咖啡馆/,nature:/自然|公园|湿地|森林|湖|海|江|滨江|花园|绿地|岛|滩涂|植物园/,niche:/小众|冷门|人少|创意园|工业|旧厂房|支路|社区|市集|独立|隐藏/};
+  const patterns = {classic:/外滩|豫园|东方明珠|迪士尼|博物馆|天际线|地标|经典|热门|城隍庙/,history:/历史|老建筑|古建筑|遗址|博物馆|纪念馆|古镇|老街|园林|古寺|石库门|名人/,architecture:/建筑|摄影|机位|天际线|桥|立面|街区|弄堂|洋房|工业遗产|城市景观/,food:/美食|咖啡|餐饮|小吃|糕团|菜馆|餐厅|茶馆|甜品|咖啡馆/,nature:/自然|公园|湿地|森林|湖|海岸|江岸|滨江|花园|绿地|岛|滩涂|植物园/,niche:/小众|冷门|人少|创意园|工业|旧厂房|支路|社区|市集|独立|隐藏/};
   return prefs.interests.reduce(function(score,key){ return patterns[key] && patterns[key].test(blob) ? score+1 : score; },0);
 }
 
@@ -9931,6 +9946,38 @@ function planState(){
   return st;
 }
 function savePlan(st){ try{ localStorage.setItem(PLAN_KEY, JSON.stringify(st)); }catch(e){} }
+
+/* Small sightseeing clusters refine the broader transit zones. */
+const WALK_GROUPS = [
+  ['外滩与老城厢','bund','yuyuan','nanjinglu','zhongshand1','jiujianglu'],
+  ['北外滩与杨浦','hanghaigongyuan','laochangfang','yangpubinjiang'],
+  ['苏州河沿岸','sihang','ziranbowuguan','m50'],
+  ['衡复与徐家汇','wukang','xujiahui','xuhuibinjiang'],
+  ['思南路与新天地','sinan','tianzifang','xintiandi'],
+  ['长宁与静安','huazheng','feiyueli','jingansi'],
+  ['虹桥与长宁西部','shiyigongyuan','dongwuyuan','lvdao'],
+  ['陆家嘴','lujiazui','dongfangmingzhu','shanghaizhongxin'],
+  ['世纪大道','museum','kejiguan'],
+  ['松江','guangfulin','chenshan','taishixiaozhen','zuibaichi']
+];
+function neighborhood(id){
+  const group = WALK_GROUPS.find(function(row){ return row.indexOf(id) > 0; });
+  return group ? group[0] : spotName(id);
+}
+function mapSearchName(id){
+  const names = {museum:'上海博物馆东馆',shanghaizhongxin:'上海中心大厦',huazheng:'华东政法大学长宁校区',xujiahui:'徐家汇天主堂',xintiandi:'上海新天地',xuhuibinjiang:'徐汇滨江',disney:'上海迪士尼乐园'};
+  return names[id] || spotName(id);
+}
+function dayMapLinks(items){
+  if(!items.length) return '';
+  const areas = Array.from(new Set(items.map(neighborhood)));
+  return '<div class="day-map"><strong>' + areas.map(esc).join(' · ') + '</strong>' +
+    '<div class="map-stops">' + items.map(function(id,i){
+      const name = mapSearchName(id);
+      return '<a target="_blank" rel="noopener noreferrer" href="' + esc(amapSearchURI(name)) + '">' +
+        (i+1) + '　' + esc(name) + ' ↗</a>';
+    }).join('') + '</div><small>点选站点，在高德地图搜索位置。请核对具体入口。</small></div>';
+}
 
 function optimizeDayOrder(items){
   const ids = items.slice();
@@ -9993,13 +10040,14 @@ function autoAlloc(ids, days, prefs){
   const bins = [];
   for(let i = 0; i < days; i++) bins.push({ items: [], hrs: 0 });
   ZONES.map(function(z){ return z[0]; }).forEach(function(z){
-    (byZone[z] || []).slice().sort(function(x, y){ return interestScore(y, prefs) - interestScore(x, prefs) || META[y].hrs - META[x].hrs; }).forEach(function(id){
+    (byZone[z] || []).slice().sort(function(x, y){ return neighborhood(x).localeCompare(neighborhood(y),'zh') || interestScore(y, prefs) - interestScore(x, prefs) || META[y].hrs - META[x].hrs; }).forEach(function(id){
       const h = META[id].hrs;
-      let same = null, best = null;
+      let close = null, same = null, best = null;
       bins.forEach(function(b){
         if(b.hrs + h > dailyTarget) return;
         /* 只和“路上 45 分钟以内”的已排项同组，远郊不硬塞 */
         const near = b.items.every(function(x){ return travelLeg(x, id)[0] <= 45; });
+        if(near && b.items.some(function(x){ return neighborhood(x) === neighborhood(id); })) close = b;
         if(near && b.items.some(function(x){ return META[x].zk === z; })){
           if(!same || b.hrs < same.hrs) same = b;
         }
@@ -10007,7 +10055,7 @@ function autoAlloc(ids, days, prefs){
       });
       let empty = null;
       bins.forEach(function(b){ if(!b.items.length && (!empty || b.hrs < empty.hrs)) empty = b; });
-      let t = same || empty || best;
+      let t = close || empty || same || best;
       /* 偏好时长是目标而非硬限制：景点无法拆分时仍留在用户选定的天数内。 */
       if(!t){ t = bins.reduce(function(a, b){ return !a || b.hrs < a.hrs ? b : a; }, null); }
       t.items.push(id);
@@ -10443,7 +10491,6 @@ function buildStarterPlan(prefs){
   const paceHours = { relaxed: 5.5, balanced: 7, packed: 8.5 };
   const companionFactor = (prefs.companion === 'family' || prefs.companion === 'senior') ? 0.9 : 1;
   const dailyTarget = (paceHours[prefs.pace] || 7) * companionFactor;
-  const totalTarget = dailyTarget * days;
   const budgetCap = { low: 180, mid: 360, high: 700 }[prefs.meal] || 360;
   const ranked = SPOTS.map(function(sp, index){
     const m = META[sp.id] || {};
@@ -10453,24 +10500,51 @@ function buildStarterPlan(prefs){
     return { id: sp.id, index: index, hrs: Number(m.hrs) || 2, fee: fee,
       score: interest * 10 - budgetPenalty * 3 - fee / Math.max(1, budgetCap) };
   }).sort(function(a,b){ return b.score - a.score || a.index - b.index; });
-  const picked = [], zoneCount = {};
-  let hours = 0, fees = 0;
+  // Compare complete days, so a leftover hour never pulls in a distant stop.
+  const groups = new Map(), picked = [], itinerary = [];
   ranked.forEach(function(x){
-    if(hours + x.hrs > totalTarget || picked.length >= days * 4) return;
-    const zone = (META[x.id] || {}).zk || 'other';
-    if((zoneCount[zone] || 0) >= 3) return;
-    if(fees + x.fee > budgetCap * days && picked.length >= days) return;
-    picked.push(x.id);
-    hours += x.hrs;
-    fees += x.fee;
-    zoneCount[zone] = (zoneCount[zone] || 0) + 1;
+    if(x.hrs > dailyTarget || x.fee > budgetCap) return;
+    const area = neighborhood(x.id);
+    if(!groups.has(area)) groups.set(area, []);
+    groups.get(area).push(x);
   });
-  if(!picked.length && ranked.length) picked.push(ranked[0].id);
+  const interests = prefs.interests || [];
+  function relevance(x){
+    const matches = interests.filter(function(key){ return PRIMARY_THEMES[key] && PRIMARY_THEMES[key].includes(x.id); });
+    return x.score * 0.45 + 18*matches.length / Math.max(1,interests.length) +
+      (matches.includes('classic') && interests.length > 1 ? 7 : 0);
+  }
+  groups.forEach(function(list){ list.sort(function(a,b){ return relevance(b)-relevance(a); }); });
+  const visited = new Set();
+  while(itinerary.length < days){
+    let best = null;
+    groups.forEach(function(list, area){
+      const stops = [];
+      let hours = 0, fees = 0, score = 0;
+      list.forEach(function(x){
+        if(picked.includes(x.id) || stops.length >= 4 || hours+x.hrs > dailyTarget || fees+x.fee > budgetCap) return;
+        if(interests.length === 1 && stops.length && relevance(x) < 18) return;
+        if((x.id === 'bund' && picked.concat(stops).includes('zhongshand1')) ||
+           (x.id === 'zhongshand1' && picked.concat(stops).includes('bund'))) return;
+        stops.push(x.id);
+        hours += x.hrs; fees += x.fee; score += relevance(x);
+      });
+      if(!stops.length) return;
+      const shortVisit = hours < dailyTarget*0.55 ? 8 : 0;
+      const value = score/stops.length - shortVisit + 5*hours/dailyTarget + (stops.length>1 ? 4 : 0) - (visited.has(area) ? 15 : 0);
+      if(!best || value > best.value) best = {area:area, stops:stops, value:value};
+    });
+    if(!best) break;
+    visited.add(best.area);
+    picked.push.apply(picked,best.stops);
+    itinerary.push(optimizeDayOrder(best.stops));
+  }
+  while(itinerary.length < days) itinerary.push([]);
   const st = planState();
   st.days = days;
   st.prefs = { pace: prefs.pace, interests: prefs.interests, companion: prefs.companion };
   st.meal = prefs.meal;
-  st.alloc = autoAlloc(picked, days, st.prefs);
+  st.alloc = itinerary;
   savePlan(st);
   try{ localStorage.setItem(FAV_KEY, JSON.stringify(picked)); }catch(e){}
   syncPlanCount();
@@ -10518,7 +10592,7 @@ function renderPlan(){
           '<div class="starter-row"><label for="starterMeal">预算</label><select id="starterMeal"><option value="low">经济</option><option value="mid" selected>中等</option><option value="high">宽松</option></select>' +
           '<label for="starterCompanion">同行人群</label><select id="starterCompanion"><option value="solo">独自旅行</option><option value="couple">情侣</option><option value="friends">朋友</option><option value="family">亲子家庭</option><option value="senior">带长辈</option></select></div>' +
           '<button type="button" class="starter-submit" id="buildStarterPlan">生成我的上海行程 →</button>' +
-          '<p class="starter-note">系统会从站内地点库挑选景点并估算安排。营业时间、实时交通、预约情况仍需出发前核实。</p>' +
+          '<p class="starter-note">每天优先游览一个片区，少走回头路。生成后可逐站打开高德地图。营业时间、实时交通、预约情况仍需出发前核实。</p>' +
         '</div>' +
       '</section>' + webFavBlock();
     return;
@@ -10565,7 +10639,7 @@ function renderPlan(){
       '<div class="day-h"><h2>Day ' + (di + 1) + '</h2>' + wxDay(di) +
         '<span>' + (d.length ? d.length + ' 处 · 约 ' + t.hrs + ' 小时 · 门票 ¥' + t.price + ' · 路上 ' + mrange(t.move) + ' 分钟 · 地铁 ¥' + t.fee : '空') + '</span>' +
       '</div>' +
-      dep +
+      dep + dayMapLinks(d) +
       (t.legs.length ? '<p class="legs">' + t.legs.map(function(g){
         return spotName(g.from) + '→' + spotName(g.to) + '：' + mrange(g.mins) + ' 分钟 ¥' + g.fee + (g.note ? '（' + g.note + '）' : '');
       }).join(' · ') + '</p>' : '') +
