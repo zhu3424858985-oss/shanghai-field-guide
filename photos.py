@@ -31,11 +31,24 @@ for i,file in names.items():
         print('info',i,repr(lic),len(artist),item.get('thumburl','')[:60],flush=True)
         if not re.fullmatch(r'CC (?:BY|BY-SA) [1-4][.][05]|CC0|Public domain',lic,re.I) or not artist or len(artist)>450:continue
         url=item['thumburl'].replace('http://','https://')
-        if not url.startswith('https://upload.wikimedia.org/'):continue
-        im=ImageOps.exif_transpose(Image.open(BytesIO(get(url)))).convert('RGB')
+        if not url.startswith(('https://upload.wikimedia.org/','https://thumb.wikimedia.org/')):continue
+        try: raw=get(url)
+        except Exception:
+            if not item['url'].startswith('https://upload.wikimedia.org/'):continue
+            raw=get(item['url'])
+        im=ImageOps.exif_transpose(Image.open(BytesIO(raw))).convert('RGB')
         im.thumbnail((1400,1200))
         im.save('assets/photos/'+i+'.webp',quality=83)
         pics[i]=dict(title=titles[i],file=file,artist=artist,license=lic,terms=prop('LicenseUrl'),source=item['descriptionurl'])
         print('OK',i,file,lic,flush=True)
     except Exception as e:print('skip',i,str(e)[:100],flush=True)
+board=Image.new('RGB',(900,((len(pics)+4)//5)*130),'white')
+from PIL import ImageDraw
+for j,key in enumerate(pics):
+    tile=Image.open('assets/photos/'+key+'.webp')
+    tile.thumbnail((178,110))
+    x,y=j%5*180,j//5*130
+    board.paste(tile,(x,y))
+    ImageDraw.Draw(board).text((x,y+110),key,fill='black')
+if pics:board.save('assets/photos/review.jpg')
 json.dump(pics,open('assets/photos/credits.json','w'),ensure_ascii=False,indent=2)
