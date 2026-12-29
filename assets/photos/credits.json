@@ -1,4 +1,188 @@
 {
+  "bund": {
+    "title": "外滩",
+    "file": "A_picture_from_China_every_day_101.jpg",
+    "artist": "Carsten Ullrich from Shanghai, China",
+    "license": "CC BY-SA 2.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:A_picture_from_China_every_day_101.jpg"
+  },
+  "yuyuan": {
+    "title": "豫园",
+    "file": "Shanghai_-_Yu_Garden_-_0035.jpg",
+    "artist": "Stefan Fussan",
+    "license": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shanghai_-_Yu_Garden_-_0035.jpg"
+  },
+  "wukang": {
+    "title": "武康大楼",
+    "file": "Wukang_Mansion_(20191114161507).jpg",
+    "artist": "N509FZ",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Wukang_Mansion_(20191114161507).jpg"
+  },
+  "tianzifang": {
+    "title": "田子坊",
+    "file": "Shanghai_Tianzifang_上海田子坊_-_panoramio.jpg",
+    "artist": "lienyuan lee",
+    "license": "CC BY 3.0",
+    "terms": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shanghai_Tianzifang_%E4%B8%8A%E6%B5%B7%E7%94%B0%E5%AD%90%E5%9D%8A_-_panoramio.jpg"
+  },
+  "museum": {
+    "title": "上海博物馆东馆",
+    "file": "Shanghai_Museum_East.jpg",
+    "artist": "Alexey Yakovlev",
+    "license": "CC0",
+    "terms": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Shanghai_Museum_East.jpg"
+  },
+  "zhujiajiao": {
+    "title": "朱家角镇",
+    "file": "朱家角中心区·朱家角镇·（俯拍）.jpg",
+    "artist": "Legolas1024",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%9C%B1%E5%AE%B6%E8%A7%92%E4%B8%AD%E5%BF%83%E5%8C%BA%C2%B7%E6%9C%B1%E5%AE%B6%E8%A7%92%E9%95%87%C2%B7%EF%BC%88%E4%BF%AF%E6%8B%8D%EF%BC%89.jpg"
+  },
+  "guangfulin": {
+    "title": "广富林遗址",
+    "file": "Guangfulin_Site.JPG",
+    "artist": "Fayhoo",
+    "license": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Guangfulin_Site.JPG"
+  },
+  "chenshan": {
+    "title": "上海辰山植物园",
+    "file": "Shànghǎi_Chénshān_Zhíwùyuán.png",
+    "artist": "中日韩越的汉字",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Sh%C3%A0ngh%C7%8Ei_Ch%C3%A9nsh%C4%81n_Zh%C3%ADw%C3%B9yu%C3%A1n.png"
+  },
+  "disney": {
+    "title": "上海迪士尼乐园",
+    "file": "上海迪士尼乐园奇幻童话城堡正面.jpg",
+    "artist": "MasaneMiyaPA",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E4%B8%8A%E6%B5%B7%E8%BF%AA%E5%A3%AB%E5%B0%BC%E4%B9%90%E5%9B%AD%E5%A5%87%E5%B9%BB%E7%AB%A5%E8%AF%9D%E5%9F%8E%E5%A0%A1%E6%AD%A3%E9%9D%A2.jpg"
+  },
+  "nanjinglu": {
+    "title": "南京路步行街",
+    "file": "East_Nanjing_Road_2020_(50361842166).jpg",
+    "artist": "Melvin Loi",
+    "license": "CC BY-SA 2.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:East_Nanjing_Road_2020_(50361842166).jpg"
+  },
+  "jingansi": {
+    "title": "静安寺",
+    "file": "静安寺·上海静安.jpg",
+    "artist": "Legolas1024",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%9D%99%E5%AE%89%E5%AF%BA%C2%B7%E4%B8%8A%E6%B5%B7%E9%9D%99%E5%AE%89.jpg"
+  },
+  "tianwenguan": {
+    "title": "上海天文馆",
+    "file": "Shanghaitianwenguan.jpg",
+    "artist": "Brookqi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shanghaitianwenguan.jpg"
+  },
+  "laochangfang": {
+    "title": "1933老场坊",
+    "file": "1933·上海公共租界工部局宰牲场·上海虹口·（正面俯拍）.jpg",
+    "artist": "Legolas1024",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:1933%C2%B7%E4%B8%8A%E6%B5%B7%E5%85%AC%E5%85%B1%E7%A7%9F%E7%95%8C%E5%B7%A5%E9%83%A8%E5%B1%80%E5%AE%B0%E7%89%B2%E5%9C%BA%C2%B7%E4%B8%8A%E6%B5%B7%E8%99%B9%E5%8F%A3%C2%B7%EF%BC%88%E6%AD%A3%E9%9D%A2%E4%BF%AF%E6%8B%8D%EF%BC%89.jpg"
+  },
+  "yangpubinjiang": {
+    "title": "杨浦大桥",
+    "file": "The_Night_View_of_Yangpu_Bridge_in_Shanghai_2024.jpg",
+    "artist": "Kmchang28",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Night_View_of_Yangpu_Bridge_in_Shanghai_2024.jpg"
+  },
+  "xuhuibinjiang": {
+    "title": "徐汇滨江",
+    "file": "徐汇滨江.jpg",
+    "artist": "钉钉",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%BE%90%E6%B1%87%E6%BB%A8%E6%B1%9F.jpg"
+  },
+  "xinchang": {
+    "title": "新场镇 (上海市)",
+    "file": "Xinchang.jpg",
+    "artist": "thedakotakid",
+    "license": "CC BY-SA 2.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Xinchang.jpg"
+  },
+  "kejiguan": {
+    "title": "上海科技馆",
+    "file": "Shanghai_Science_Technology_Museum.jpg",
+    "artist": "No machine-readable author provided. Mountain assumed (based on copyright claims).",
+    "license": "CC BY-SA 3.0",
+    "terms": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Shanghai_Science_Technology_Museum.jpg"
+  },
+  "dongfangmingzhu": {
+    "title": "东方明珠广播电视塔",
+    "file": "Oriental_Pearl_Tower_in_Shanghai.jpg",
+    "artist": "Dmitry A. Mottl",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Oriental_Pearl_Tower_in_Shanghai.jpg"
+  },
+  "ziranbowuguan": {
+    "title": "上海自然博物馆",
+    "file": "Shanghai_(December_5,_2015)_-_07.jpg",
+    "artist": "Another Believer",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shanghai_(December_5,_2015)_-_07.jpg"
+  },
+  "qibao": {
+    "title": "七宝古镇",
+    "file": "Bridge_at_Nanxi_Street_over_Puhuitang_River,_Qibao.jpg",
+    "artist": "Taken by Fanghong",
+    "license": "CC BY 2.5",
+    "terms": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Bridge_at_Nanxi_Street_over_Puhuitang_River,_Qibao.jpg"
+  },
+  "m50": {
+    "title": "M50创意园",
+    "file": "201703_M50_Creative_Park.jpg",
+    "artist": "MNXANL",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:201703_M50_Creative_Park.jpg"
+  },
+  "sinan": {
+    "title": "思南公馆",
+    "file": "Sinan_Mansions_Shanghai.JPG",
+    "artist": "Livelikerw",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Sinan_Mansions_Shanghai.JPG"
+  },
+  "shanghaizhongxin": {
+    "title": "上海中心大厦",
+    "file": "20211125_Shanghai_Tower_(51713673194).jpg",
+    "artist": "Melvin Loi from Macau, Macau",
+    "license": "CC BY 4.0",
+    "terms": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:20211125_Shanghai_Tower_(51713673194).jpg"
+  },
   "xintiandi": {
     "title": "上海新天地",
     "file": "Shanghai-Xintandi.jpg",
@@ -6,5 +190,77 @@
     "license": "Public domain",
     "terms": "",
     "source": "https://commons.wikimedia.org/wiki/File:Shanghai-Xintandi.jpg"
+  },
+  "sihang": {
+    "title": "四行仓库",
+    "file": "Sihang_Warehouse_2017.jpg",
+    "artist": "ScareCriterion12",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Sihang_Warehouse_2017.jpg"
+  },
+  "zhonghuayishugong": {
+    "title": "中华艺术宫",
+    "file": "中华艺术宫正面2013.jpg",
+    "artist": "Iswzo",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E4%B8%AD%E5%8D%8E%E8%89%BA%E6%9C%AF%E5%AE%AB%E6%AD%A3%E9%9D%A22013.jpg"
+  },
+  "dongwuyuan": {
+    "title": "上海动物园",
+    "file": "Shanghai_Zoo_Entrance.JPG",
+    "artist": "SSYoung",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shanghai_Zoo_Entrance.JPG"
+  },
+  "taishixiaozhen": {
+    "title": "泰晤士小镇",
+    "file": "Thames_Town_in_Songjiang.jpg",
+    "artist": "Huai-Chun Hsu",
+    "license": "CC BY 2.0",
+    "terms": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Thames_Town_in_Songjiang.jpg"
+  },
+  "zuibaichi": {
+    "title": "醉白池",
+    "file": "Zuibaichi.jpg",
+    "artist": "Fayhoo",
+    "license": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Zuibaichi.jpg"
+  },
+  "huazheng": {
+    "title": "华东政法大学",
+    "file": "Gate_of_ECUPL,_Changning_Campus-20221120.jpg",
+    "artist": "Shwangtianyuan",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Gate_of_ECUPL,_Changning_Campus-20221120.jpg"
+  },
+  "zhongshand1": {
+    "title": "中山东一路",
+    "file": "The_Bund_Day_View.JPG",
+    "artist": "Livelikerw",
+    "license": "CC BY-SA 3.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Bund_Day_View.JPG"
+  },
+  "jiujianglu": {
+    "title": "九江路 (上海)",
+    "file": "Jiujiang_Rd_west_of_M_Jiangxi_Rd_(20250610134636).jpg",
+    "artist": "N509FZ",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Jiujiang_Rd_west_of_M_Jiangxi_Rd_(20250610134636).jpg"
+  },
+  "binjiang": {
+    "title": "上海滨江森林公园",
+    "file": "上海滨江森林公园_09.jpg",
+    "artist": "Nanhuajiaren",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E4%B8%8A%E6%B5%B7%E6%BB%A8%E6%B1%9F%E6%A3%AE%E6%9E%97%E5%85%AC%E5%9B%AD_09.jpg"
   }
 }
