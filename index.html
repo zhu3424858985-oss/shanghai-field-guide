@@ -3144,6 +3144,8 @@ body.is-detail .site-head{
 .plan-prefs button{cursor:pointer;border-color:var(--accent);color:var(--accent)}
 .plan-prefs small{flex-basis:100%;font-size:11.5px;color:var(--muted);line-height:1.6}
 @media print{.plan-prefs{display:none !important}}
+  
+.plan-interest{display:flex;gap:8px 16px;flex-wrap:wrap;border:1px solid var(--line);padding:10px 12px;margin:0 0 12px;min-width:0}.plan-interest legend{font-size:12.5px;color:var(--muted);padding:0 5px}.plan-interest label,.plan-companion label{font-size:12.5px;color:var(--ink)}.plan-interest input{accent-color:var(--accent)}.plan-companion{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px;padding:10px 12px;border:1px solid var(--line)}.plan-companion select{font:inherit;font-size:12.5px;padding:7px 10px;border:1px solid #ddd2ba;background:#fffdf9;color:var(--ink)}.plan-companion small{flex-basis:100%;font-size:11.5px;color:var(--muted);line-height:1.6}@media print{.plan-interest,.plan-companion{display:none !important}}
   </style>
 </head>
 <body>
@@ -9825,7 +9827,7 @@ function zoneName(zk){
 
 const PLAN_KEY = 'shspots.plan';
 /* 餐饮按“每人每天”的经验餐标，不含大餐；住宿按晚数 */
-const MEAL = { low: 80, mid: 150 };
+const MEAL = { low: 80, mid: 150, high: 260 };
 /* 上海各月日落与蓝调窗口（月中经验值，误差 ±10 分钟） */
 const SUNSET = {
   1:['17:10','17:35'], 2:['17:40','18:05'], 3:['18:05','18:30'], 4:['18:30','18:55'],
@@ -9876,7 +9878,15 @@ function alertHTML(s){
     return '<div><b>' + r[0] + '</b><span>' + r[1] + '</span></div>';
   }).join('') + '</div>';
 }
-const MEAL_LABEL = { low: '省着花', mid: '正常花' };
+const MEAL_LABEL = { low: '经济', mid: '中等', high: '宽松' };
+const TRIP_INTERESTS = [['classic','经典景点'],['history','历史文化'],['architecture','建筑与摄影'],['food','美食与咖啡'],['nature','自然与公园'],['niche','小众探索']];
+function interestScore(id, prefs){
+  const sp = SPOTS.find(function(x){ return x.id === id; }), m = META[id] || {};
+  if(!sp || !prefs || !prefs.interests || !prefs.interests.length) return 0;
+  const blob = [sp.name, sp.area, sp.keys || [], sp.tagline, sp.intro, m.type, (sp.food || []).map(function(x){ return x[0] + ' ' + x[1]; })].join(' ').toLowerCase();
+  const patterns = {classic:/外滩|豫园|东方明珠|迪士尼|博物馆|天际线|地标|经典|热门|城隍庙/,history:/历史|老建筑|古建筑|遗址|博物馆|纪念馆|古镇|老街|园林|古寺|石库门|名人/,architecture:/建筑|摄影|机位|天际线|桥|立面|街区|弄堂|洋房|工业遗产|城市景观/,food:/美食|咖啡|餐饮|小吃|糕团|菜馆|餐厅|茶馆|甜品|咖啡馆/,nature:/自然|公园|湿地|森林|湖|海|江|滨江|花园|绿地|岛|滩涂|植物园/,niche:/小众|冷门|人少|创意园|工业|旧厂房|支路|社区|市集|独立|隐藏/};
+  return prefs.interests.reduce(function(score,key){ return patterns[key] && patterns[key].test(blob) ? score+1 : score; },0);
+}
 
 function planState(){
   let st = null;
@@ -9889,7 +9899,8 @@ function savePlan(st){ try{ localStorage.setItem(PLAN_KEY, JSON.stringify(st)); 
 function autoAlloc(ids, days, prefs){
   prefs = prefs || {};
   const paceHours = { relaxed: 5.5, balanced: 7, packed: 8.5 };
-  const dailyTarget = paceHours[prefs.pace] || paceHours.balanced;
+  const companionFactor = (prefs.companion === 'family' || prefs.companion === 'senior') ? 0.9 : 1;
+  const dailyTarget = (paceHours[prefs.pace] || paceHours.balanced) * companionFactor;
   const byZone = {};
   ids.forEach(function(id){
     const m = META[id];
@@ -9899,7 +9910,7 @@ function autoAlloc(ids, days, prefs){
   const bins = [];
   for(let i = 0; i < days; i++) bins.push({ items: [], hrs: 0 });
   ZONES.map(function(z){ return z[0]; }).forEach(function(z){
-    (byZone[z] || []).slice().sort(function(x, y){ return META[y].hrs - META[x].hrs; }).forEach(function(id){
+    (byZone[z] || []).slice().sort(function(x, y){ return interestScore(y, prefs) - interestScore(x, prefs) || META[y].hrs - META[x].hrs; }).forEach(function(id){
       const h = META[id].hrs;
       let same = null, best = null;
       bins.forEach(function(b){
@@ -9924,7 +9935,7 @@ function autoAlloc(ids, days, prefs){
   while(filled.length < days) filled.push({ items: [], hrs: 0 });
   return filled.map(function(b, i){
     return b.items.slice().sort(function(x, y){
-      return SPOTS.findIndex(function(s){ return s.id === x; }) - SPOTS.findIndex(function(s){ return s.id === y; });
+      return interestScore(y, prefs) - interestScore(x, prefs) || SPOTS.findIndex(function(s){ return s.id === x; }) - SPOTS.findIndex(function(s){ return s.id === y; });
     });
   });
 }
@@ -10052,7 +10063,7 @@ function planBudget(st){
   st.alloc.forEach(function(d){ d.forEach(function(id){ ids.push(id); }); });
   const ticket = ids.reduce(function(a, id){ return a + spotPrice(id); }, 0);
   const fee = st.alloc.reduce(function(a, d){ return a + dayStats(d).fee; }, 0);
-  const rate = st.meal === 'mid' ? MEAL.mid : MEAL.low;
+  const rate = MEAL[st.meal] || MEAL.low;
   const days = st.days || st.alloc.length || 1;
   const meal = days * rate;
   const nights = Math.max(0, days - 1);
@@ -10104,7 +10115,7 @@ function budgetBlock(st){
   return '<div class="budget">' +
     '<div class="bg-h"><h2>预算</h2>' +
       '<div class="meal-sw">' +
-        ['low','mid'].map(function(k){
+        ['low','mid','high'].map(function(k){
           return '<button type="button" data-meal="' + k + '" class="' + (st.meal === k || (!st.meal && k === 'low') ? 'on' : '') + '">' + MEAL_LABEL[k] + ' ¥' + MEAL[k] + '/天</button>';
         }).join('') +
       '</div>' +
@@ -10446,7 +10457,9 @@ function renderPlan(){
         '</select>' +
         '<button type="button" id="rebuildPlan">按节奏重新安排</button>' +
         '<small>这是每日景点游览时长目标，不含交通和用餐；景点不可拆分时可能略超。</small>' +
-      '</div>' +
+      '</div>' + 
+      '<fieldset class="plan-interest"><legend>旅行兴趣（可多选）</legend>' + TRIP_INTERESTS.map(function(x){ return '<label><input type="checkbox" data-interest="' + x[0] + '"' + ((st.prefs && st.prefs.interests || []).indexOf(x[0]) > -1 ? ' checked' : '') + '> ' + x[1] + '</label>'; }).join('') + '</fieldset>' +
+      '<div class="plan-companion"><label for="tripCompanion">同行人群</label><select id="tripCompanion">' + [['solo','独自旅行'],['couple','情侣'],['friends','朋友'],['family','亲子家庭'],['senior','带长辈']].map(function(x){ return '<option value="' + x[0] + '"' + ((st.prefs && st.prefs.companion || 'solo') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><small>亲子 / 带长辈会采用更保守的每日游览时长目标；具体无障碍、儿童设施仍需逐地点核实。</small></div>';
       '<div class="plan-stat">' +
         '<div>地方<b>' + all.length + '<small> 处</small></b></div>' +
         '<div>走完大约<b>' + Math.round(totHrs * 10) / 10 + '<small> 小时</small></b></div>' +
@@ -10504,10 +10517,15 @@ function renderPlan(){
     st.prefs.pace = paceSel.value;
     savePlan(st);
   });
+  Array.prototype.forEach.call(app.querySelectorAll('[data-interest]'), function(cb){ cb.addEventListener('change', function(){ st.prefs = st.prefs || {}; st.prefs.interests = Array.prototype.slice.call(app.querySelectorAll('[data-interest]:checked')).map(function(x){ return x.getAttribute('data-interest'); }); savePlan(st); }); });
+  const companionSel = document.getElementById('tripCompanion');
+  if(companionSel) companionSel.addEventListener('change', function(){ st.prefs = st.prefs || {}; st.prefs.companion = companionSel.value; savePlan(st); });
   const rebuild = document.getElementById('rebuildPlan');
   if(rebuild) rebuild.addEventListener('click', function(){
     st.prefs = st.prefs || {};
     st.prefs.pace = paceSel ? paceSel.value : 'balanced';
+    st.prefs.companion = companionSel ? companionSel.value : 'solo';
+    st.prefs.interests = Array.prototype.slice.call(app.querySelectorAll('[data-interest]:checked')).map(function(x){ return x.getAttribute('data-interest'); });
     st.alloc = autoAlloc(all, st.days, st.prefs);
     savePlan(st);
     renderPlan();
