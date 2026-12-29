@@ -101,6 +101,17 @@ body.is-detail .mini-search{display:block}
 .sg-web{background:rgba(61,90,97,.05);border-top:1px solid var(--line);margin-top:4px}
 .sg-web b{color:var(--water)}
 .online-add{display:inline-flex;align-items:stretch;gap:5px}.online-add select,.web-item .online-add button,.remove-online{font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:#fffdf8;color:var(--ink);cursor:pointer}.web-item .online-add button{background:#884127;color:white}.web-item .acts{max-width:100%}.web-item h4{overflow-wrap:anywhere}.online-note{margin:12px 0;font-size:14px;color:#883d20}@media(max-width:820px){.web-item{flex-wrap:wrap}}
+.visitor-panel{font:14px/1.65 var(--sans);border:1px solid #d6dccc;border-radius:12px;background:#f2f5ed;color:#21362d;padding:16px;margin:16px 0;overflow-wrap:anywhere}
+.visitor-panel small{display:block;font-size:12px;color:#536255;line-height:1.65;margin:6px 0 0}
+.visitor-panel button[data-nearby]{background:#305844;color:#fff;border:0;padding:11px 14px;border-radius:7px;font:inherit;font-weight:600;cursor:pointer}
+.visitor-panel button:disabled{opacity:.6;cursor:progress}
+.visitor-panel a{color:#225343;text-decoration:underline}
+.visit-facts{display:grid;gap:7px}
+.visit-facts div{display:grid;grid-template-columns:minmax(4.5em,auto) 1fr;gap:8px}
+[data-notice]{margin-bottom:14px}
+[data-near-result]:not(:empty){margin-top:16px;border-top:1px solid #c3cfbf;padding-top:12px}
+.visitor-panel .visit-food{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #d6dccc;padding:10px 0;text-decoration:none}
+.visit-food b{white-space:nowrap;font-size:13px}
 .place-sheet{position:fixed;inset:0;margin:auto;border:0;border-radius:16px;background:#fffdf7;color:#28241e;box-shadow:0 20px 90px #17130c45;width:min(92vw,530px);max-height:86vh;max-height:86dvh;overflow:auto;overscroll-behavior:contain;padding:0 24px;font:15px/1.75 var(--sans);overflow-wrap:anywhere}
 .place-sheet::backdrop{background:#211c16a6}
 body:has(.place-sheet[open]){overflow:hidden}
@@ -9034,6 +9045,174 @@ function placeButton(it){
   if(!onlineStop(id)) return '<a href="#/spot/'+id+'">站内攻略</a>';
   return '<button class="place-button" type="button" data-place="'+id+'" aria-haspopup="dialog">查看详情</button>';
 }
+// Public admission notices are independent of the student-price itinerary budget.
+const VISIT_SOURCES = {
+  forest:['共青森林公园|共青国家森林公园','杨浦区','免费入园','05:00–18:00，西门至 19:30。18:00 后仅开放西门附近草坪','https://english.shanghai.gov.cn/en-Parks/20231229/bbde50232069456e8fab9f33d36174c7.html'],
+  century:['世纪公园','浦东新区','免费入园','全天开放','https://www.shanghai.gov.cn/pdwl/index.html'],
+  botanic:['植物园','徐汇区','普通入园免费，展览温室、盆景园另收费','1 号门 07:00，3、4 号门 06:00 开门。11 月至次年 4 月 17:00 闭园，5–10 月 18:00 闭园','https://english.shanghai.gov.cn/en-Parks/20231220/bfe6a47b21c74edd96d6aa6e547be48c.html'],
+  aquarium:['海洋水族馆','浦东新区','成人标准票 ¥160','09:00–18:00','https://www.sh-aquarium.com/FrequentlyAskedQuestions/index.aspx?lcid=13'],
+  wild:['野生动物园','浦东新区','成人标准日票 ¥190','12 月至次年 1 月 09:00–16:30，15:30 停止入园。其他月份请查当季安排','https://english.shanghai.gov.cn/en-ScenicSpots/20231205/ac82911b43d14df989ef083d558475b9.html']
+};
+function visitKey(id){
+  const n=spotName(id).replace(/^上海市?/,'');
+  return Object.keys(VISIT_SOURCES).find(function(k){
+    const s=VISIT_SOURCES[k];
+    return s[1]===districtOf(id) && s[0].split('|').includes(n);
+  });
+}
+function noticeHtml(key,record){
+  const src=VISIT_SOURCES[key], checked=Date.parse(record && record.checked);
+  const fresh=checked<=Date.now()+60000 && Date.now()-checked<24*3600000;
+  const price=fresh && record.ticket, hours=fresh && record.hours;
+  const stamp=fresh ? '读取于 '+new Date(checked).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+'（上海）' : '备用资料 · 2026-12-29 核对，未获取最近 24 小时更新';
+  return '<div class="visit-facts"><div><b>门票</b>'+esc(price || src[2])+(fresh&&!price?'（12 月 29 日参考）':'')+'</div>'+
+    '<div><b>开放</b>'+esc(hours || src[3])+(fresh&&!hours?'（12 月 29 日参考）':'')+'</div></div>'+
+    '<small>'+esc(stamp)+' · <a target="_blank" rel="noopener noreferrer" href="'+src[4]+'">查看公示 ↗</a><br>公示信息不含实时库存和临时调整，购票请核对日期及票种。</small>';
+}
+function visitPanel(id){
+  const key=visitKey(id);
+  return '<div class="visitor-panel" data-visit="'+esc(id)+'">'+
+    (key?'<div data-notice aria-live="polite"><b>票价与开放时间</b> · 正在读取最近公示…</div>':'')+
+    '<button type="button" data-nearby>'+(key?'查附近餐厅距离':'查地图开放时间、收费和餐厅距离')+'</button>'+
+    '<small>按景点中心估算直线距离，不使用你的位置。地图资料可能缺失。</small>'+
+    '<div data-near-result aria-live="polite"></div></div>';
+}
+let visitRead=null;
+async function getVisitJSON(url,timeout){
+  const controller=new AbortController();
+  const timer=setTimeout(function(){controller.abort();},timeout);
+  try{
+    const response=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+    if(!response.ok) throw new Error('visitor data unavailable');
+    return await response.json();
+  }finally{clearTimeout(timer);}
+}
+async function loadNotice(root){
+  const slot=root.querySelector('[data-notice]');
+  if(!slot) return;
+  const key=visitKey(slot.closest('[data-visit]').dataset.visit);
+  if(!key) return;
+  if(!visitRead || Date.now()-visitRead.at>300000){
+    visitRead={at:Date.now(),promise:getVisitJSON('https://raw.githubusercontent.com/zhu3424858985-oss/shanghai-field-guide/visitor-data/visits.json',5000).catch(function(){visitRead=null;return {};})};
+  }
+  const data=await visitRead.promise;
+  slot.innerHTML=noticeHtml(key,data && data[key]);
+}
+function distanceM(a,b){
+  const rad=Math.PI/180;
+  const h=Math.sin((a.lat-b.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((a.lon-b.lon)*rad/2)**2;
+  return Math.round(12742000*Math.asin(Math.sqrt(Math.min(1,h))));
+}
+function mapCenter(p){
+  const pt=p.center || p;
+  if(!Number.isFinite(pt.lat)||!Number.isFinite(pt.lon)||pt.lat<30.65||pt.lat>31.9||pt.lon<120.82||pt.lon>122.1) return null;
+  return {lat:pt.lat,lon:pt.lon,tags:p.tags||{},type:p.type,id:p.id};
+}
+function venueNames(id){
+  const k=visitKey(id);
+  const names=k?VISIT_SOURCES[k][0].split('|'):[mapSearchName(id)];
+  if(k==='botanic')return ['上海植物园'];
+  const aliases={guangfulin:'广富林遗址文化公园',qibao:'七宝古镇',xintiandi:'新天地',sihang:'上海四行仓库抗战纪念馆',m50:'M50',binjiang:'滨江森林公园',huazheng:'华东政法大学',dongfangmingzhu:'东方明珠广播电视塔',xujiahui:'徐家汇天主堂',bund:'外滩',yuyuan:'豫园',tianwenguan:'上海天文馆',shanghaizhongxin:'上海中心大厦',disney:'上海迪士尼乐园',museum:'上海博物馆东馆',wukang:'武康路'};
+  if(Object.hasOwn(aliases,id)) names.push(aliases[id]);
+  if(id==='huazheng')return ['华东政法大学','华东政法大学（长宁校区）'];
+  return Array.from(new Set(names.flatMap(function(n){return n.startsWith('上海')?[n]:[n,'上海'+n];})));
+}
+function pickVenue(elements,names){
+  const valid=elements.map(mapCenter).filter(function(p){
+    if(!p || ![p.tags.name,p.tags['name:zh']].some(function(n){return names.includes(n);}))return false;
+    const t=p.tags;
+    if(t.railway || t.public_transport || t.highway==='bus_stop' || t.amenity==='parking' || t.entrance) return false;
+    return (t.tourism || t.leisure || t.historic || t.building || t.amenity || t.place || t.highway || t.natural);
+  });
+  if(!valid.length || valid.some(function(p){return distanceM(p,valid[0])>450;}))return null;
+  return valid[0];
+}
+function nearbyFood(center,elements){
+  const rows=[];
+  elements.map(mapCenter).filter(Boolean).forEach(function(p){
+    const name=p.tags['name:zh']||p.tags.name;
+    const meters=distanceM(center,p);
+    if(!name || meters>1500 || !['restaurant','cafe','fast_food'].includes(p.tags.amenity))return;
+    rows.push({name:name,meters:meters,pt:p});
+  });
+  return rows.sort(function(a,b){return a.meters-b.meters;}).filter(function(r,i,all){
+    return !all.slice(0,i).some(function(x){return x.name===r.name && distanceM(x.pt,r.pt)<40;});
+  }).slice(0,6);
+}
+const nearCache=new Map();
+async function overpass(body){
+  const url='https://overpass-api.de/api/interpreter?data='+encodeURIComponent('[out:json][timeout:12];'+body);
+  const data=await getVisitJSON(url,16000);
+  if(!Array.isArray(data.elements)||data.remark) throw new Error('incomplete');
+  return data.elements;
+}
+let diningSnapshot;
+function lookupSnapshot(data,id){
+  const at=Date.parse(data.at);
+  if(!Number.isFinite(at) || at>Date.now()+60000 || Date.now()-at>72*3600000) return null;
+  const names=venueNames(id);
+  const matches=data.places.filter(function(row){return names.includes(row[0]);}).map(function(row){
+    return {lat:row[1],lon:row[2],tags:Object.assign({name:row[0],tourism:'attraction'},row[3])};
+  });
+  const center=pickVenue(matches,names);
+  if(!center)return null;
+  const items=data.foods.filter(function(row){
+    return Math.abs(row[1]-center.lat)<0.015 && Math.abs(row[2]-center.lon)<0.018;
+  }).map(function(row){return {lat:row[1],lon:row[2],tags:{name:row[0],amenity:row[3]}};});
+  return {at:Date.now(),snapshot:at,center:center,food:nearbyFood(center,items)};
+}
+async function nearbyData(id){
+  const cached=nearCache.get(id);
+  if(cached && Date.now()-cached.at<1800000)return cached;
+  if(!diningSnapshot || Date.now()-diningSnapshot.at>1800000){
+    diningSnapshot={at:Date.now(),promise:getVisitJSON('https://raw.githubusercontent.com/zhu3424858985-oss/shanghai-field-guide/visitor-data/dining.json',8500).catch(function(){diningSnapshot=null;return {};})};
+  }
+  const result=lookupSnapshot(await diningSnapshot.promise,id);
+  if(result && result.food.length){nearCache.set(id,result);return result;}
+  try{return await nearbyLive(id)||result;}catch(e){if(result)return result;throw e;}
+}
+async function nearbyLive(id){
+  const entry=nearCache.get(id);
+  if(entry && Date.now()-entry.at<1800000) return entry;
+  const names=venueNames(id);
+  const query=names.map(function(n){
+    return ['name','name:zh'].map(function(tag){return 'nwr["'+tag+'"='+JSON.stringify(n)+'](30.65,120.82,31.9,122.1);';}).join('');
+  }).join('');
+  const center=pickVenue(await overpass('('+query+');out center 30;'),names);
+  if(!center) return null;
+  const result={at:Date.now(),center:center,food:null};
+  try{
+    const items=await overpass('nwr(around:1500,'+center.lat+','+center.lon+')["amenity"~"^(restaurant|fast_food|cafe)$"]["name"];out center;');
+    result.food=nearbyFood(center,items);
+    nearCache.set(id,result);
+  }catch(e){ /* retain venue tags even if restaurant lookup fails */ }
+  return result;
+}
+function nearbyHtml(id,result){
+  if(!result)return '未找到唯一匹配的景点，暂不估算距离。请使用地图核对名称和位置。';
+  const t=result.center.tags;
+  const fee=t.charge || (t.fee==='yes'?'收费，金额待查':t.fee==='no'?'地图标为免费':'待查');
+  let html=visitKey(id)?'':'<div class="visit-facts"><div><b>地图收费</b>'+esc(fee)+'</div><div><b>地图开放</b>'+esc(t.opening_hours||'待查')+'</div></div>';
+  html+='<strong>距'+esc(spotName(id))+'地图中心 1.5 公里内</strong>';
+  if(result.food===null) html+='<p>餐厅查询暂不可用，请稍后重试。</p>';
+  else if(!result.food.length) html+='<p>没有查到带名称的餐厅，试试高德地图。</p>';
+  else html+=result.food.map(function(r){
+    return '<a class="visit-food" target="_blank" rel="noopener noreferrer" href="'+esc(amapURI(r.pt.lon,r.pt.lat,r.name))+'"><span>'+esc(r.name)+' ↗</span><b>直线约 '+r.meters+' 米</b></a>';
+  }).join('');
+  return html+'<small>'+(result.snapshot?'地图提取于 ':'查询于 ')+esc(new Date(result.snapshot||result.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}))+'（上海）。直线距离不代表实际步行路程。地图数据可能滞后。<br><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · '+(result.snapshot?'<a href="https://download.geofabrik.de/asia/china/shanghai/index.html" target="_blank" rel="noopener noreferrer">Geofabrik</a> · <a href="https://github.com/zhu3424858985-oss/shanghai-field-guide/blob/visitor-data/dining.json" target="_blank" rel="noopener noreferrer">ODbL 数据</a>':'Overpass')+'</small>';
+}
+app.addEventListener('click',async function(e){
+  const button=e.target.closest('[data-nearby]');
+  if(!button||button.disabled)return;
+  const panel=button.closest('[data-visit]'), id=panel.dataset.visit;
+  const slot=panel.querySelector('[data-near-result]');
+  button.disabled=true;
+  slot.textContent='正在核对景点位置和附近餐厅…';
+  try{slot.innerHTML=nearbyHtml(id,await nearbyData(id));}
+  catch(err){slot.innerHTML='暂时无法连接地图数据服务。<a target="_blank" rel="noopener noreferrer" href="'+esc(amapSearchURI(spotName(id)+'附近餐厅'))+'">去高德查附近餐厅 ↗</a>';}
+  finally{button.disabled=false;}
+});
+
 function placeContent(id){
   const it=onlineStop(id);
   if(!it) return '';
@@ -9053,7 +9232,7 @@ function placeContent(id){
     (read ? '<p>'+esc(read[3])+'</p><a class="place-source" target="_blank" rel="noopener noreferrer" href="'+read[5]+'">资料来源 · 上海市人民政府 ↗</a>' :
      '<div class="place-extract" aria-live="polite"><button type="button" data-place-read>查询百科简介</button><small>点击后向中文维基百科查询地点名</small></div>')+
     '<section><h3>'+(read?'怎么玩':'按名称推测的游玩建议')+'</h3><p>'+esc(read?read[4]:kind[2])+'</p><small>票价、预约和开放时间请以场馆当日公告为准。</small></section>'+
-    '<h3>周边美食</h3><p class="place-sub">用高德地图搜索附近的店，距离和营业状态以地图为准。</p>'+
+    visitPanel(id) + '<h3>周边美食</h3><p class="place-sub">用高德地图搜索附近的店，距离和营业状态以地图为准。</p>'+
     '<div class="place-tags">'+links+'</div>'+
     (more?'<h3>同区攻略里的吃饭选择</h3><small>可能相距较远，出发前请核对路线。</small>'+more:'')+
     '<div class="place-actions"><a href="'+esc(mapUrlFor(it))+'" target="_blank" rel="noopener noreferrer">地图打开 ↗</a>'+onlineControls(it)+'</div>';
@@ -9102,6 +9281,7 @@ function showPlace(id){
   });
   app.appendChild(dialog);
   dialog.showModal();
+  loadNotice(dialog);
 }
 
 function webBoxHead(title, sub, q){
@@ -12064,7 +12244,7 @@ function renderDetail(id, focus){
         '<p class="tagline">' + s.tagline + '</p>' +
         '<p class="g-hint">顶部共 ' + gal.length + ' 张，可左右翻看——后四张就是下方讲的那四个机位。</p>' +
       '</div>' +
-      '<dl class="facts">' + facts + '</dl>' +
+      '<dl class="facts">' + facts + '</dl>' + visitPanel(id) +
       '<div id="wxSpot" data-sid="' + s.id + '">' + wxSpotInner(s.id) + '</div>' +
       srcHTML(s) +
       alertHTML(s) +
@@ -12130,6 +12310,7 @@ function renderDetail(id, focus){
     });
   })();
 
+  loadNotice(app);
   window.scrollTo(0, 0);
   if(focus) window.__focusId = focus;
   const wantFocus = focus || window.__focusId || '';
