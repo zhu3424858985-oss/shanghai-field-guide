@@ -19,7 +19,7 @@ q=query('zh.wikipedia.org',titles='|'.join(titles.values()),prop='pageimages',pi
 names={i:resolve(q,t).get('pageimage') for i,t in titles.items()}
 print(names,flush=True)
 for i,file in names.items():
-    if not file or not file.lower().endswith(('.jpg','.jpeg','.png')):continue
+    if i in ['minfang','lifemystery','baoshanbinjiang','feiyueli','shiyigongyuan'] or not file or not file.lower().endswith(('.jpg','.jpeg','.png')):continue
     try:
         title='File:'+file
         q=query('commons.wikimedia.org',titles=title,prop='imageinfo',iiprop='extmetadata|url',iiurlwidth=1280)
@@ -28,8 +28,9 @@ for i,file in names.items():
             return html.unescape(re.sub('<[^>]*>','',item['extmetadata'].get(key,{}).get('value',''))).strip()
         lic=prop('LicenseShortName')
         artist=' '.join(prop('Artist').split())
-        if not re.fullmatch('CC (BY|BY-SA) [1-4]\\.0|CC0|Public domain',lic) or not artist or len(artist)>240:continue
-        url=item['thumburl']
+        print('info',i,repr(lic),len(artist),item.get('thumburl','')[:60],flush=True)
+        if not re.fullmatch(r'CC (?:BY|BY-SA) [1-4][.][05]|CC0|Public domain',lic,re.I) or not artist or len(artist)>450:continue
+        url=item['thumburl'].replace('http://','https://')
         if not url.startswith('https://upload.wikimedia.org/'):continue
         im=ImageOps.exif_transpose(Image.open(BytesIO(get(url)))).convert('RGB')
         im.thumbnail((1400,1200))
