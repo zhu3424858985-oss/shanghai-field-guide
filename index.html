@@ -9920,6 +9920,53 @@ function planState(){
 }
 function savePlan(st){ try{ localStorage.setItem(PLAN_KEY, JSON.stringify(st)); }catch(e){} }
 
+function optimizeDayOrder(items){
+  const ids = items.slice();
+  if(ids.length < 3) return ids;
+  const originalIndex = {};
+  ids.forEach(function(id, i){ originalIndex[id] = i; });
+  function routeCost(route){
+    let total = 0;
+    for(let i = 1; i < route.length; i++) total += travelLeg(route[i - 1], route[i])[0];
+    return total;
+  }
+  let best = ids.slice();
+  let bestCost = routeCost(best);
+  ids.forEach(function(start){
+    const left = ids.filter(function(id){ return id !== start; });
+    const route = [start];
+    while(left.length){
+      const last = route[route.length - 1];
+      left.sort(function(a, b){
+        return travelLeg(last, a)[0] - travelLeg(last, b)[0] ||
+          originalIndex[a] - originalIndex[b];
+      });
+      route.push(left.shift());
+    }
+    const cost = routeCost(route);
+    if(cost < bestCost){ best = route; bestCost = cost; }
+  });
+  let improved = true, rounds = 0;
+  while(improved && rounds < 12){
+    improved = false;
+    rounds++;
+    for(let i = 0; i < best.length - 1; i++){
+      for(let k = i + 1; k < best.length; k++){
+        const candidate = best.slice();
+        const segment = candidate.slice(i, k + 1).reverse();
+        for(let j = 0; j < segment.length; j++) candidate[i + j] = segment[j];
+        const cost = routeCost(candidate);
+        if(cost < bestCost){
+          best = candidate;
+          bestCost = cost;
+          improved = true;
+        }
+      }
+    }
+  }
+  return best;
+}
+
 function autoAlloc(ids, days, prefs){
   prefs = prefs || {};
   const paceHours = { relaxed: 5.5, balanced: 7, packed: 8.5 };
@@ -9958,9 +10005,9 @@ function autoAlloc(ids, days, prefs){
   const filled = bins.filter(function(b){ return b.items.length; });
   while(filled.length < days) filled.push({ items: [], hrs: 0 });
   return filled.map(function(b, i){
-    return b.items.slice().sort(function(x, y){
+    return optimizeDayOrder(b.items.slice().sort(function(x, y){
       return interestScore(y, prefs) - interestScore(x, prefs) || SPOTS.findIndex(function(s){ return s.id === x; }) - SPOTS.findIndex(function(s){ return s.id === y; });
-    });
+    }));
   });
 }
 
