@@ -3,6 +3,9 @@ import json,datetime,osmium
 foods=[]
 places=[]
 class Shanghai(osmium.SimpleHandler):
+    def area(self,item):
+        if item.from_way(): return
+        self.collect(item,'area')
     def node(self,item):
         self.collect(item,False)
     def way(self,item):
@@ -13,11 +16,12 @@ class Shanghai(osmium.SimpleHandler):
         if not name: return
         kind=t.get('amenity','')
         dining=kind in ('restaurant','fast_food','cafe')
-        if not dining and not (t.get('tourism') or t.get('historic') or t.get('leisure') or t.get('place') or t.get('natural') or kind in ('theatre','arts_centre','place_of_worship','university','library') or t.get('building') in ('museum','public','church','temple') or any(k in name for k in ('公园','广场','艺术馆','博物馆','风景区','游乐场','水族馆','动物园','植物园','老街','步行街','古镇','外滩','陆家嘴','寺庙','美术馆'))):
+        if not dining and not (t.get('tourism') or t.get('historic') or t.get('leisure') or t.get('place') or t.get('natural') or kind in ('theatre','arts_centre','place_of_worship','university','library') or t.get('building') in ('museum','public','church','temple') or any(k in name for k in ('公园','广场','艺术馆','博物馆','风景区','游乐场','水族馆','动物园','植物园','老街','步行街','古镇','外滩','陆家嘴','寺庙','东方明珠','思南公馆','老场坊','武康路','天主堂','徐家汇书院','南京东路','九江路','中山东一路','美术馆'))):
             return
-        if t.get('railway') or t.get('public_transport') or t.get('entrance') or kind=='parking' or t.get('highway')=='bus_stop':return
+        if t.get('railway') or t.get('bus') or t.get('subway') or t.get('highway')=='platform' or t.get('public_transport') or t.get('entrance') or kind=='parking' or t.get('highway')=='bus_stop':return
         if way:
-            points=[(n.lat,n.lon) for n in item.nodes if n.location.valid()]
+            nodes=(n for ring in item.outer_rings() for n in ring) if way=='area' else item.nodes
+            points=[(n.lat,n.lon) for n in nodes if n.location.valid()]
             if not points:return
             lat,lon=[(min(a)+max(a))/2 for a in zip(*points)]
         else:
