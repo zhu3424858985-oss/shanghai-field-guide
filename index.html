@@ -3146,6 +3146,19 @@ body.is-detail .site-head{
 @media print{.plan-prefs{display:none !important}}
   
 .plan-interest{display:flex;gap:8px 16px;flex-wrap:wrap;border:1px solid var(--line);padding:10px 12px;margin:0 0 12px;min-width:0}.plan-interest legend{font-size:12.5px;color:var(--muted);padding:0 5px}.plan-interest label,.plan-companion label{font-size:12.5px;color:var(--ink)}.plan-interest input{accent-color:var(--accent)}.plan-companion{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px;padding:10px 12px;border:1px solid var(--line)}.plan-companion select{font:inherit;font-size:12.5px;padding:7px 10px;border:1px solid #ddd2ba;background:#fffdf9;color:var(--ink)}.plan-companion small{flex-basis:100%;font-size:11.5px;color:var(--muted);line-height:1.6}@media print{.plan-interest,.plan-companion{display:none !important}}
+  
+.starter-form{max-width:760px;margin:24px 0;padding:22px;border:1px solid var(--line);background:var(--paper2)}
+.plan-intro{color:var(--muted);font-size:14px;line-height:1.7}
+.starter-row{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:18px}
+.starter-row label{font-size:13px;color:var(--muted)}
+.starter-row select{font:inherit;font-size:13px;padding:9px 12px;border:1px solid #d8cfbd;background:#fffdf9;color:var(--ink);min-width:112px}
+.starter-interests{display:flex;gap:12px 18px;flex-wrap:wrap;border:1px solid var(--line);padding:12px 14px;margin:0 0 18px}
+.starter-interests legend{font-size:13px;color:var(--muted);padding:0 5px}
+.starter-interests label{font-size:13px;color:var(--ink)}
+.starter-interests input{accent-color:var(--accent)}
+.starter-submit{border:0;background:var(--ink);color:#fff;padding:13px 20px;font:inherit;font-size:14px;cursor:pointer}
+.starter-note{font-size:11.5px;color:var(--muted);line-height:1.7;margin:12px 0 0}
+@media(max-width:600px){.starter-form{padding:15px}.starter-row{display:grid;grid-template-columns:1fr 1fr}.starter-row select{width:100%;min-width:0}.starter-submit{width:100%}}
   </style>
 </head>
 <body>
@@ -10426,6 +10439,45 @@ function guideText(st){
   return L.join('\n');
 }
 
+function buildStarterPlan(prefs){
+  const days = Math.max(1, Math.min(5, Number(prefs.days) || 3));
+  const paceHours = { relaxed: 5.5, balanced: 7, packed: 8.5 };
+  const companionFactor = (prefs.companion === 'family' || prefs.companion === 'senior') ? 0.9 : 1;
+  const dailyTarget = (paceHours[prefs.pace] || 7) * companionFactor;
+  const totalTarget = dailyTarget * days;
+  const budgetCap = { low: 180, mid: 360, high: 700 }[prefs.meal] || 360;
+  const ranked = SPOTS.map(function(sp, index){
+    const m = META[sp.id] || {};
+    const interest = interestScore(sp.id, prefs);
+    const fee = Number(m.price) || 0;
+    const budgetPenalty = fee > budgetCap ? 1 : 0;
+    return { id: sp.id, index: index, hrs: Number(m.hrs) || 2, fee: fee,
+      score: interest * 10 - budgetPenalty * 3 - fee / Math.max(1, budgetCap) };
+  }).sort(function(a,b){ return b.score - a.score || a.index - b.index; });
+  const picked = [], zoneCount = {};
+  let hours = 0, fees = 0;
+  ranked.forEach(function(x){
+    if(hours + x.hrs > totalTarget || picked.length >= days * 4) return;
+    const zone = (META[x.id] || {}).zk || 'other';
+    if((zoneCount[zone] || 0) >= 3) return;
+    if(fees + x.fee > budgetCap * days && picked.length >= days) return;
+    picked.push(x.id);
+    hours += x.hrs;
+    fees += x.fee;
+    zoneCount[zone] = (zoneCount[zone] || 0) + 1;
+  });
+  if(!picked.length && ranked.length) picked.push(ranked[0].id);
+  const st = planState();
+  st.days = days;
+  st.prefs = { pace: prefs.pace, interests: prefs.interests, companion: prefs.companion };
+  st.meal = prefs.meal;
+  st.alloc = autoAlloc(picked, days, st.prefs);
+  savePlan(st);
+  try{ localStorage.setItem(FAV_KEY, JSON.stringify(picked)); }catch(e){}
+  syncPlanCount();
+  return picked.length;
+}
+
 function renderPlan(){
   document.body.classList.remove('is-detail');
 
@@ -10455,11 +10507,20 @@ function renderPlan(){
   if(!ids.length){
     app.innerHTML = banner +
       '<section class="plan-head">' +
-        '<p class="eyebrow">My Trip</p>' +
-        '<h1>我的行程</h1>' +
-        '<div class="plan-empty">还没有选任何地方。<br>' +
-          '回到<a href="#/">全部地方</a>，点卡片右上角的 ★ 加进来——' +
-          '这里会自动排成 1–5 天的行程，每天走多久、花多少钱都算好，还能调顺序和换天。</div>' +
+        '<p class="eyebrow">Start Planning / Shanghai</p>' +
+        '<h1>从零开始，规划一趟上海</h1>' +
+        '<p class="plan-intro">不用先收藏景点。告诉我们你想怎么玩，先生成一份可编辑的初稿。</p>' +
+        '<div class="starter-form">' +
+          '<div class="starter-row"><label for="starterDays">旅行天数</label><select id="starterDays"><option value="1">1 天</option><option value="2">2 天</option><option value="3" selected>3 天</option><option value="4">4 天</option><option value="5">5 天</option></select>' +
+          '<label for="starterPace">旅行节奏</label><select id="starterPace"><option value="relaxed" selected>舒适慢游</option><option value="balanced">均衡安排</option><option value="packed">紧凑高效</option></select></div>' +
+          '<fieldset class="starter-interests"><legend>你对什么感兴趣？（可多选）</legend>' +
+            TRIP_INTERESTS.map(function(x){ return '<label><input type="checkbox" data-starter-interest="' + x[0] + '"' + (['classic','history','architecture','food','nature','niche'].indexOf(x[0]) > -1 ? ' checked' : '') + '> ' + x[1] + '</label>'; }).join('') +
+          '</fieldset>' +
+          '<div class="starter-row"><label for="starterMeal">预算</label><select id="starterMeal"><option value="low">经济</option><option value="mid" selected>中等</option><option value="high">宽松</option></select>' +
+          '<label for="starterCompanion">同行人群</label><select id="starterCompanion"><option value="solo">独自旅行</option><option value="couple">情侣</option><option value="friends">朋友</option><option value="family">亲子家庭</option><option value="senior">带长辈</option></select></div>' +
+          '<button type="button" class="starter-submit" id="buildStarterPlan">生成我的上海行程 →</button>' +
+          '<p class="starter-note">系统会从站内地点库挑选景点并估算安排。营业时间、实时交通、预约情况仍需出发前核实。</p>' +
+        '</div>' +
       '</section>' + webFavBlock();
     return;
   }
@@ -11810,6 +11871,20 @@ function route(){
 })();
 
 document.getElementById('app').addEventListener('click', function(e){
+  const starter = e.target.closest('#buildStarterPlan');
+  if(starter){
+    const interests = Array.prototype.slice.call(document.querySelectorAll('[data-starter-interest]:checked')).map(function(x){ return x.getAttribute('data-starter-interest'); });
+    if(!interests.length){ alert('请至少选择一种旅行兴趣。'); return; }
+    const count = buildStarterPlan({
+      days: document.getElementById('starterDays').value,
+      pace: document.getElementById('starterPace').value,
+      meal: document.getElementById('starterMeal').value,
+      companion: document.getElementById('starterCompanion').value,
+      interests: interests
+    });
+    renderPlan();
+    return;
+  }
   const wf = e.target.closest('[data-wfav]');
   if(wf){
     const it = (window.__webFeats || [])[+wf.dataset.wfav];
