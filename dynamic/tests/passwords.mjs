@@ -24,10 +24,13 @@ try{
    return data
  }
  const email='reader@example.test', password=randomUUID(), nickname='小游客'
+ await call('dashboard',null,401)
  await call('signup',{email,password,nickname})
  const user=await call('me')
  assert.equal(user.method,'password');assert.equal(user.admin,false)
  uid=user.uid
+ await call('dashboard',null,403)
+ await call('admin',null,403)
  await call('save',{version:0,store:{'shspots.fav':'["bund"]'}})
  await call('review',{spot:'bund',score:4,body:'落日很好看'})
  await call('logout',{})
@@ -46,5 +49,13 @@ try{
  legacy=false
  assert.equal((await call('me')).admin,true)
  assert.equal((await call('admin')).rows.length,1)
+ const stats=await call('dashboard')
+ assert.deepEqual(stats.counts,{members:2,reviews:1,pending:1,approved:0,hidden:0,favorites:1})
+ assert.equal(stats.trend.length,7)
+ assert.equal(stats.trend[6].n,2)
+ assert.deepEqual(stats.ranking,[{spot:'bund',n:1}])
+ assert.ok(!JSON.stringify(stats).includes(nickname))
+ await call('logout',{})
+ await call('dashboard',null,401)
  console.log('D1 registration, logout, sign-in, favorites, password change and linked account OK')
 }finally{await mf.dispose()}

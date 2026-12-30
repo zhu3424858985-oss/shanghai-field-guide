@@ -8,7 +8,7 @@ db.exec(readFileSync('drizzle/0001_email_login.sql','utf8'))
 db.exec(readFileSync('drizzle/0002_mail_codes.sql','utf8'))
 const env={GUIDE_ADMIN_EMAIL:'owner@example.test',DB:{prepare(sql){
  const stmt=db.prepare(sql)
- return {first:()=>stmt.get(),bind(...params){return {first:()=>stmt.get(...params),all:()=>({results:stmt.all(...params)}),run:()=>({meta:stmt.run(...params)})}}}
+ return {first:()=>stmt.get(),all:()=>({results:stmt.all()}),bind(...params){return {first:()=>stmt.get(...params),all:()=>({results:stmt.all(...params)}),run:()=>({meta:stmt.run(...params)})}}}
 }}}
 async function call(uid,path,body,status=200){
  const headers=uid?{'oai-authenticated-user-id':uid,'oai-authenticated-user-email':uid+'@example.test','x-guide-account':uid,origin:'https://example.test','content-type':'application/json'}:{}
@@ -39,3 +39,24 @@ await call('visitor','review',post,403)
 await call('visitor','remove',{id:mine.id})
 assert.equal((await call('owner','admin')).rows.length,0)
 console.log('Account isolation, revisions, ownership and moderation OK')
+await call(null,'dashboard',null,401)
+await call('visitor','dashboard',null,403)
+await call('visitor','mute',{uid:'other',muted:true},403)
+await call('visitor','moderate',{id:mine.id,status:'hidden',updated:mine.updated},403)
+await call('other','save',{version:0,store:{'shspots.fav':'["bund","bund","unknown"]'}})
+db.prepare("UPDATE members SET notebook=? WHERE uid='owner'").run(JSON.stringify({'shspots.fav':'broken'}))
+const overview=await call('owner','dashboard')
+assert.deepEqual(overview.ranking,[{spot:'bund',n:2}])
+assert.equal(overview.counts.favorites,2)
+assert.equal(overview.counts.reviews,0)
+assert.equal(overview.trend.length,7)
+assert.equal(overview.trend.reduce((n,r)=>n+r.n,0),3)
+assert.ok(!JSON.stringify(overview).includes('visitor'))
+await call('owner','mute',{uid:'visitor',muted:false})
+await call('visitor','review',post)
+const row=(await call('owner','admin')).rows[0]
+assert.equal((await call('owner','dashboard')).counts.pending,1)
+await call('owner','moderate',{...row,status:'hidden'})
+assert.equal((await call('owner','dashboard')).counts.hidden,1)
+assert.equal((await call(null,feed)).rows.length,0)
+console.log('Dashboard roles, aggregation, malformed favorites and review status OK')

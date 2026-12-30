@@ -188,7 +188,7 @@ window.Community=(()=>{
      else location.reload()
    })
    panel.querySelector('#myTrips').onclick=()=>panel.close()
-   if(me.admin)panel.querySelector('#desk').onclick=execute(()=>desk(0))
+   if(me.admin)panel.querySelector('#desk').onclick=execute(()=>desk())
    if(guest.length)panel.querySelector('#mergeGuest').onclick=()=>{
      cloud.setItem('shspots.fav',JSON.stringify([...new Set([...favList(),...guest.filter(id=>SPOTS.some(s=>s.id===id))])]))
      panel.close();route()
@@ -197,22 +197,10 @@ window.Community=(()=>{
  function entry(r){
    return '<article><b>'+safe(r.nickname)+'</b> · <strong>'+r.score+' / 5</strong> · '+date(r.updated)+'<p>'+safe(r.body)+'</p></article>'
  }
- async function desk(offset){
-   const data=await api('admin?offset='+offset)
-   modal('后台管理','<button id="mailSetup">邮件设置</button><p>第 '+(offset/50+1)+' 页 · 待审优先</p><button id="backPage">上一页</button><button id="nextPage">下一页</button><h3>评价审核</h3>'+
-     (data.rows.map((r,i)=>'<section><b>'+safe(SPOTS.find(s=>s.id===r.spot)?.name)+' · '+labels[r.status]+'</b>'+entry(r)+'<button data-approve="'+i+'">通过</button><button data-hide="'+i+'">隐藏</button></section>').join('')||'<p>暂无留言</p>')+
-     '<h3>会员管理</h3>'+data.members.map((m,i)=>'<article>'+safe(m.nickname)+' · '+date(m.joined)+(m.uid===me.uid?' · 本人':'<button data-user="'+i+'">'+(m.muted?'恢复留言':'限制留言')+'</button>')+'</article>').join(''))
-   panel.querySelector('#mailSetup').onclick=mailSetup
-   const prev=panel.querySelector('#backPage'),next=panel.querySelector('#nextPage')
-   prev.disabled=!offset;next.disabled=Math.max(data.rows.length,data.members.length)<50
-   prev.onclick=execute(()=>desk(offset-50));next.onclick=execute(()=>desk(offset+50))
-   panel.querySelectorAll('[data-approve],[data-hide]').forEach(el=>el.onclick=execute(async()=>{
-     const r=data.rows[el.dataset.approve??el.dataset.hide]
-     await api('moderate',{id:r.id,updated:r.updated,status:el.dataset.approve!=null?'approved':'hidden'});await desk(offset)
-   }))
-   panel.querySelectorAll('[data-user]').forEach(el=>el.onclick=execute(async()=>{
-     const m=data.members[el.dataset.user];await api('mute',{uid:m.uid,muted:!m.muted});await desk(offset)
-   }))
+ async function desk(){
+   const {openDashboard}=await import('/assets/dashboard.mjs?v=1')
+   return openDashboard({panel,modal,api,execute,me,safe,date,labels,mailSetup,
+     spotName:id=>SPOTS.find(s=>s.id===id)?.name||id})
  }
  async function reviews(spot){
    const anchor=document.querySelector('#rateBlock')
