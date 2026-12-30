@@ -1,0 +1,22 @@
+#account,#memberPanel button,#community button,#memberPanel a,#syncNote button{display:inline-block;background:#eef2ec;border:1px solid #d7ded6;border-radius:22px;color:#14594f;font:600 14px/1.4 system-ui;padding:10px 15px;cursor:pointer;text-decoration:none;white-space:nowrap}
+#memberPanel,#community{background:#fffdf8;color:#19322d;border:1px solid #dadfd5;border-radius:22px;padding:clamp(18px,3vw,32px);font:16px/1.7 system-ui;overflow-wrap:anywhere}
+#memberPanel{margin:auto;width:min(92vw,560px);max-height:85dvh;box-shadow:0 20px 90px #001e2344}
+#memberPanel::backdrop{background:#13262088;backdrop-filter:blur(5px)}
+#memberPanel .closePanel{float:right;font-size:20px;padding:4px 12px}
+#memberPanel button:disabled{opacity:.5}
+#memberPanel h2,#community h2{font:700 24px/1.5 var(--serif)}
+#memberPanel h3{margin-top:18px}
+#community{margin-block:22px}
+#community p,#memberPanel p{margin:10px 0 14px;color:#475952;white-space:pre-wrap}
+#community article,#memberPanel article,#memberPanel section{padding:14px 0;border-top:1px solid #e2e5df}
+#community input,#community textarea,#community select,#memberPanel input{border:1px solid #b7c6ba;border-radius:12px;font:inherit;padding:10px;margin:8px 0 14px;background:white;color:#19322d}
+#community textarea,#memberPanel input{display:block;width:100%}
+#community textarea{min-height:98px;resize:vertical}
+#community select{margin-left:12px}
+#memberPanel button,#community button,#memberPanel a{margin:6px 8px 6px 0}
+#memberPanel .cta,#community .cta,#account:hover{color:white;background:#09695e}
+#memberPanel .quiet{background:transparent;color:#943721}
+#syncNote{position:fixed;z-index:5000;bottom:100px;left:50%;transform:translateX(-50%);padding:14px;background:#fff7df;color:#82341d;border-radius:16px;box-shadow:0 8px 24px #2333}
+@media(max-width:1150px){.head-right .mini-search{display:none}}
+@media(max-width:640px){#account{font-size:14px;padding:8px 10px}.head-right{gap:5px}.head-in .brand-copy{white-space:nowrap}}
+@media(max-width:380px){.head-in .brand-mark{display:none}}

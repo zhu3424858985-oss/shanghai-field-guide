@@ -4,6 +4,16 @@ Shanghai Field Guide 是一份可以用来安排上海自由行的旅行指南�
 
 [打开网站](https://zhu3424858985-oss.github.io/shanghai-field-guide/) · [规划行程](https://zhu3424858985-oss.github.io/shanghai-field-guide/#/plan) · [上海三日游攻略](https://zhu3424858985-oss.github.io/shanghai-field-guide/guides/three-days.html)
 
+## 动态会员版
+
+**[进入动态网站](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/)** · [外滩评价区所在页面](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/#/spot/bund) · [后台与数据库实现](dynamic/README.md)
+
+游客可直接浏览。选择「登录 / 注册」，通过 ChatGPT 登录并设置昵称，即可同步个人收藏、行程和私人评分。景点详情下方的「旅行者留言」用于提交公开星级和文字，审核通过后展示。管理员可从「我的账号」进入「后台管理」，审核留言、限制或恢复发言。
+
+两个网址的存储独立。在旧站首页底部导出备份，登录新版后选择「导入景点收藏」合并站内景点。旧站的备注、评分和行程不会自动迁移。下文的浏览器本地存储、备份和分享说明适用于 GitHub Pages 游客版。
+
+动态站以 Cloudflare Workers 运行服务端接口，D1 保存数据。权限检查、数据库迁移与前端改造见 dynamic 目录。使用 Node.js 24 在该目录执行 `node tests/accounts.mjs` 运行隔离测试。动态站独立部署，修改 Pages 不会更新动态站。
+
 ## 设计与分工
 
 查上海景点时，交通、机位、票价和吃饭地点往往需要分开查。这个项目把它们放在同一份行程里，让第一次来上海的游客也能按时间和兴趣安排路线。
