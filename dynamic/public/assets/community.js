@@ -45,11 +45,42 @@ window.Community=(()=>{
    el.working=true
    try{await fn(el)}catch(err){alert(err.message)}finally{el.working=false}
  }}
- function account(){
-   const exit='<a class="quiet" target="_top" href="/signout-with-chatgpt?return_to=%2F">退出登录</a>'
-   if(!me.authenticated){
-     modal('登录或注册','<p>登录后可以跨设备查看收藏、私人评分和行程，也可以为景点留言。</p><a class="cta" target="_top" href="/signin-with-chatgpt?return_to='+encodeURIComponent('/'+location.hash)+'">使用 ChatGPT 继续</a><p>首次登录后请设置昵称。游客数据不会自动上传。</p>');return
+ function passwordForm(mode='login'){
+   const signup=mode==='signup',link=mode==='link-password',change=mode==='change-password'
+   const title=signup?'注册账号':link?'设置邮箱登录密码':change?'修改密码':'邮箱登录'
+   const pass=(label,name,auto)=>'<label>'+label+'<input type="password" name="'+name+'" minlength="10" maxlength="128" autocomplete="'+auto+'" placeholder="10–128 个字符" required></label>'
+   const legacy='<a class="quiet" target="_top" href="/signin-with-chatgpt?return_to='+encodeURIComponent('/'+location.hash)+'">旧账号 / 管理员首次登录</a>'
+   modal(title,'<form id="emailForm">'+
+     (link?'<p>绑定当前已登录账号的邮箱，保留原有收藏和留言。</p>':change?'': '<label>邮箱<input name="email" type="email" autocomplete="username" autocapitalize="none" maxlength="254" required placeholder="name@example.com"></label>')+
+     (signup?'<label>公开昵称<input name="nickname" autocomplete="nickname" maxlength="18" required placeholder="如：梧桐树下"></label>':'')+
+     (change?pass('当前密码','current','current-password'):'')+
+     pass(change||link?'新密码':'密码','password',mode==='login'?'current-password':'new-password')+
+     (mode==='login'?'':pass('确认密码','repeat','new-password'))+
+     (signup?'<p>邮箱仅作登录名，暂不支持邮件找回密码。请使用自己的邮箱和独立密码。</p>':'')+
+     '<p role="alert" id="accountError"></p><button class="cta" type="submit">'+(signup?'注册并登录':mode==='login'?'登录':'保存密码')+'</button></form>'+
+     (link||change?'<button id="backAccount">返回账号</button>':'<button id="switchForm">'+(signup?'已有账号，去登录':'没有账号？免费注册')+'</button><br>'+legacy))
+   if(change||link)panel.querySelector('#backAccount').onclick=account
+   else panel.querySelector('#switchForm').onclick=()=>passwordForm(signup?'login':'signup')
+   const form=panel.querySelector('form')
+   form.onsubmit=async e=>{
+     e.preventDefault()
+     const submit=form.querySelector('button'),err=form.querySelector('[role=alert]')
+     if(submit.disabled)return
+     const fields=Object.fromEntries(new FormData(form))
+     if(mode!=='login'&&fields.password!==fields.repeat){err.textContent='两次密码不一致';return}
+     delete fields.repeat
+     submit.disabled=true;err.textContent='正在处理…'
+     try{
+       await api(mode,fields)
+       const fresh=await api('me')
+       if(fresh.method!=='password')throw Error('无法保持登录，请允许本站 Cookie 后重新登录')
+       location.reload()
+     }catch(e){err.textContent=e.message;submit.disabled=false}
    }
+ }
+ function account(){
+   const exit=me.method==='password'?'<button id="logout">退出登录</button>':'<a class="quiet" target="_top" href="/signout-with-chatgpt?return_to=%2F">退出登录</a>'
+   if(!me.authenticated){passwordForm();return}
    if(!me.member){
      modal('设置公开昵称','<form><label>昵称<input name="nick" required maxlength="18" placeholder="如：梧桐树下"></label><p>昵称将随审核通过的留言公开。私人资料仅供自己查看。</p><button class="cta">完成注册</button></form>'+exit)
      panel.querySelector('form').onsubmit=execute(async f=>{await api('register',{nickname:f.elements.nick.value});location.reload()})
@@ -58,6 +89,18 @@ window.Community=(()=>{
    const guest=JSON.parse(localStorage.getItem('shspots.fav')||'[]')
    modal('我的账号','<h3>'+safe(me.member.nickname)+'</h3><p>'+(me.admin?'管理员':'会员')+' · '+(dirty?'未同步':saving?'同步中':'已同步')+'</p><p>收藏、行程和私人评分随账号保存。公开评价可在对应景点修改或删除。</p><a class="cta" id="myTrips" href="#/plan">我的清单</a>'+
      (me.admin?'<button id="desk">后台管理</button>':'')+(guest.length?'<button id="mergeGuest">合并此设备的游客收藏</button>':'')+exit)
+   if(me.method==='password'||!me.linked){
+     const edit=document.createElement('button')
+     edit.textContent=me.method==='password'?'修改密码':'设置邮箱登录密码'
+     edit.onclick=()=>passwordForm(me.method==='password'?'change-password':'link-password')
+     panel.insertBefore(edit,panel.lastElementChild)
+   }
+   if(me.method==='password')panel.querySelector('#logout').onclick=execute(async()=>{
+     if(dirty||saving)throw Error('请等待同步完成后退出')
+     await api('logout',{})
+     if(me.hasLegacy)location.assign('/signout-with-chatgpt?return_to=%2F')
+     else location.reload()
+   })
    panel.querySelector('#myTrips').onclick=()=>panel.close()
    if(me.admin)panel.querySelector('#desk').onclick=execute(()=>desk(0))
    if(guest.length)panel.querySelector('#mergeGuest').onclick=()=>{
