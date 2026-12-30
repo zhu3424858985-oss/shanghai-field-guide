@@ -9,10 +9,12 @@ const mf=new Miniflare({
  scriptPath:'test-mail.mjs',script:`import {community} from './worker/community.mjs';export default {fetch(r,env){return community(r,env,new Set(['bund']))}}`,
  bindings:{GUIDE_ADMIN_EMAIL:'owner@example.test',GUIDE_MAIL_SECRET:randomUUID()},d1Databases:['DB'],
  outboundService:async req=>{
-   assert.equal(req.url,'https://api.brevo.com/v3/smtp/email')
+   assert.equal(req.url,'https://api.resend.com/emails')
    const data=await req.json()
-   messages.push({email:data.to[0].email,code:data.textContent.match(/\d{6}/)[0]})
-   return new Response('{}',{status:201})
+   assert.match(req.headers.get('authorization'),/^Bearer re_/)
+   assert.match(data.from,/^上海 · 一处一处 </)
+   messages.push({email:data.to[0],code:data.text.match(/\d{6}/)[0]})
+   return new Response('{"id":"test"}',{status:200})
  }
 })
 try{
@@ -30,7 +32,20 @@ try{
    return data
  }
  await call('register',{nickname:'管理员'})
- await call('mail-setup',{sender:'service@example.test',apiKey:randomUUID()})
+ const apiKey='re_'+randomUUID()
+ await call('mail-setup',{sender:'onboarding@resend.dev',apiKey,email:'visitor@example.test'})
+ assert.equal(messages[0].email,'owner@example.test')
+ assert.equal((await call('mail-enable',{code:messages[0].code})).test,true)
+ await call('mail-enable',{code:messages[0].code},400)
+ assert.equal((await call('me')).mailReady,false)
+ legacy=false;uid=''
+ await call('send-code',{purpose:'signup',email:'visitor@example.test'},503)
+ await call('mail-setup',{sender:'onboarding@resend.dev',apiKey},403)
+ assert.equal(messages.length,1)
+ legacy=true;uid='owner'
+ await db.prepare('DELETE FROM attempts').run()
+ messages.length=0
+ await call('mail-setup',{sender:'service@example.test',apiKey})
  assert.equal(messages[0].email,'owner@example.test')
  assert.equal((await call('me')).mailReady,false)
  await call('mail-enable',{code:messages[0].code})

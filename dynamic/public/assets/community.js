@@ -79,10 +79,10 @@ window.Community=(()=>{
    })
  }
  function mailSetup(){
-   modal('邮件设置','<p>当前状态 · '+(me.mailReady?'已启用，更换配置前旧配置继续使用':'未启用')+'</p>'+
-   '<p>在 <a href="https://app.brevo.com/" target="_blank" rel="noopener noreferrer">Brevo</a> 验证发件人并创建 API 密钥，测试邮件将发送到管理员登录邮箱。</p>'+
-   '<form autocomplete="off"><label>已验证的发件邮箱<input name="sender" type="email" autocomplete="off" required></label><label>Brevo API 密钥<input name="apiKey" type="password" autocomplete="new-password" minlength="20" maxlength="512" required></label><button class="cta">发送测试邮件</button></form>'+
-   '<form><label>管理员收到的验证码<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><button class="cta">确认并启用</button></form><p role="status" id="mailStatus"></p>')
+   modal('邮件设置','<p>公众发信 · '+(me.mailReady?'已启用，更换配置前旧配置继续使用':'未启用')+'</p>'+
+   '<p>请用管理员邮箱注册 <a href="https://resend.com/api-keys" target="_blank" rel="noopener noreferrer">Resend</a> 并创建仅发送密钥。默认地址只测试管理员收件。换成已验证的自有域名地址并确认后才会启用公众发信。</p>'+
+   '<form autocomplete="off"><label>发件邮箱<input name="sender" value="onboarding@resend.dev" type="email" autocomplete="off" required></label><label>Resend API 密钥<input name="apiKey" type="password" autocomplete="new-password" minlength="20" maxlength="512" required></label><button class="cta">发送测试邮件</button></form>'+
+   '<form><label>管理员收到的验证码<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><button class="cta">确认验证码</button></form><p role="status" id="mailStatus"></p>')
    const [setup,enable]=panel.querySelectorAll('form')
    const status=panel.querySelector('#mailStatus')
    setup.onsubmit=execute(async f=>{
@@ -94,7 +94,8 @@ window.Community=(()=>{
      }catch(e){status.textContent=e.message}finally{f.elements.apiKey.value=''}
    })
    enable.onsubmit=execute(async f=>{
-     await api('mail-enable',{code:f.elements.code.value})
+     const result=await api('mail-enable',{code:f.elements.code.value})
+     if(result.test)return modal('管理员收件测试通过','<p>测试密钥未保存，公众发信设置保持不变。</p>')
      me.mailReady=true
      modal('邮件服务已启用','<p>新用户注册时需验证邮箱，已验证的会员可以通过邮件重置密码。</p>')
    })
