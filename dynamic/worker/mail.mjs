@@ -1,0 +1,101 @@
+import {createCipheriv,createDecipheriv,createHmac,randomBytes,randomInt} from 'node:crypto'
+import {Buffer} from 'node:buffer'
+const minute=60000
+const sign=(env,context)=>createHmac('sha256',env.GUIDE_MAIL_SECRET).update(context).digest('hex')
+const secret=env=>Buffer.from(sign(env,'brevo-key-v1'),'hex')
+function seal(env,data){
+ const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',secret(env),iv)
+ const body=Buffer.concat([cipher.update(JSON.stringify(data),'utf8'),cipher.final()])
+ return Buffer.concat([iv,cipher.getAuthTag(),body]).toString('base64')
+}
+function open(env,value){
+ const data=Buffer.from(value,'base64'),cipher=createDecipheriv('aes-256-gcm',secret(env),data.subarray(0,12))
+ cipher.setAuthTag(data.subarray(12,28))
+ return JSON.parse(Buffer.concat([cipher.update(data.subarray(28)),cipher.final()]).toString('utf8'))
+}
+const result=(error,status=400)=>Response.json(error?{error}:{ok:true},{status:error?status:200,headers:{'Cache-Control':'private, no-store'}})
+export const unavailable=()=>result('邮件服务尚未启用，请联系管理员',503)
+export const invalid=()=>result('验证码错误或已失效，请检查邮箱或重新发送',400)
+export const mailReady=async q=>!!await q("SELECT updated FROM mail_settings WHERE slot='active'").first()
+const keyFor=(env,purpose,email)=>sign(env,JSON.stringify([purpose,email]))
+const macFor=(env,key,code,context)=>sign(env,JSON.stringify([key,code,context]))
+const validEmail=s=>typeof s==='string'&&s.length<=254&&/^[^\s@<>;,]+@[^\s@<>;,]+\.[^\s@<>;,]+$/.test(s)
+async function budget(q,env,ip,email){
+ const now=Date.now()
+ for(const [name,window,max] of [['ip:'+ip,10*minute,ip?30:100],['cool:'+email,minute,1],['hour:'+email,60*minute,6],['daily',1440*minute,230]]){
+   const row=await q(`INSERT INTO attempts(bucket,expires,hits) VALUES(?,?,1)
+    ON CONFLICT(bucket) DO UPDATE SET hits=CASE WHEN expires<=? THEN 1 ELSE hits+1 END,
+    expires=CASE WHEN expires<=? THEN excluded.expires ELSE expires END RETURNING hits`,sign(env,'mail:'+name),now+window,now,now).first()
+   if(row.hits>max)return false
+ }
+ return true
+}
+export async function consume(q,env,purpose,email,code,context=''){
+ if(!env.GUIDE_MAIL_SECRET||typeof code!=='string'||!/^\d{6}$/.test(code))return false
+ const key=keyFor(env,purpose,email),mac=macFor(env,key,code,context)
+ // A successful redemption removes the challenge before any further operation.
+ const row=await q('DELETE FROM mail_codes WHERE key=? AND mac=? AND expires>? AND tries>0 RETURNING key',key,mac,Date.now()).first()
+ if(row)return true
+ await q('UPDATE mail_codes SET tries=tries-1 WHERE key=? AND tries>0 AND mac<>?',key,mac).run()
+ return false
+}
+async function deliver(config,email,code,purpose){
+ const label={signup:'注册账号',reset:'重置密码',verify:'验证邮箱',setup:'启用网站发信'}[purpose]
+ try{
+   const response=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),
+    headers:{'api-key':config.apiKey,'content-type':'application/json',accept:'application/json'},
+    body:JSON.stringify({sender:{email:config.sender,name:'上海 · 一处一处'},to:[{email}],
+     subject:'上海 · 一处一处｜'+label+'验证码',
+     textContent:'您正在'+label+'，验证码为 '+code+'，10 分钟内有效，仅可使用一次。请勿向任何人透露。若非本人操作，请忽略此邮件。'})})
+   return response.status===201
+ }catch{return false}
+}
+export async function mailAction(req,env,q,user,action,b,ctx){
+ const setup=action==='mail-setup'||action==='mail-enable'
+ if(setup&&!user.admin)return result('仅管理员可配置邮件',403)
+ if(!env.GUIDE_MAIL_SECRET)return unavailable()
+ if(action==='mail-enable'){
+   const pending=await q("SELECT sealed FROM mail_settings WHERE slot='pending'").first()
+   if(!pending||!await consume(q,env,'setup',user.email,b.code,pending.sealed))return invalid()
+   await env.DB.batch([q("INSERT OR REPLACE INTO mail_settings(slot,sealed,updated) VALUES('active',?,?)",pending.sealed,Date.now()),
+    q("DELETE FROM mail_settings WHERE slot='pending' AND sealed=?",pending.sealed)])
+   return result()
+ }
+ const purpose=setup?'setup':b.purpose
+ if(!['signup','reset','verify','setup'].includes(purpose)||!setup&&purpose==='setup')return result('无效用途')
+ if(!setup&&(purpose==='verify'?user.method!=='password':!!user.uid))return result('请确认登录状态',403)
+ const email=setup||purpose==='verify'?user.email:typeof b.email==='string'?b.email.trim().toLowerCase():''
+ if(!validEmail(email))return result('请检查邮箱格式')
+ let config,context=''
+ if(setup){
+   if(!validEmail(b.sender)||typeof b.apiKey!=='string'||b.apiKey.length<20||b.apiKey.length>512||/\s/.test(b.apiKey))return result('请检查 Brevo 发件邮箱和 API 密钥')
+   config={sender:b.sender,apiKey:b.apiKey}
+   context=seal(env,config)
+ }else{
+   const active=await q("SELECT sealed FROM mail_settings WHERE slot='active'").first()
+   if(!active)return unavailable()
+   config=open(env,active.sealed)
+ }
+ if(!await budget(q,env,req.headers.get('cf-connecting-ip')||'',email))return result('发送过于频繁，请稍后再试',429)
+ // For recovery, acknowledge all valid requests before looking up the account.
+ const issue=async()=>{
+ if(purpose==='reset'||purpose==='verify'){
+   const account=await q('SELECT uid,digest,verified,linked FROM credentials WHERE email=?',email).first()
+   if(!account||purpose==='reset'&&!(account.verified||account.linked))return result()
+   context=account.digest
+ }
+ const code=String(randomInt(100000,1000000))
+ const key=keyFor(env,purpose,email),mac=macFor(env,key,code,context),now=Date.now()
+ if(!await deliver(config,email,code,purpose))return setup?result('测试发送失败，请检查 Brevo 密钥、发件人验证及账户发信权限',502):purpose==='reset'?result():result('邮件未能发送，请稍后重试',502)
+ const statements=[q('DELETE FROM mail_codes WHERE expires<=?',now),
+   q('INSERT OR REPLACE INTO mail_codes(key,mac,expires,tries,issued) VALUES(?,?,?,?,?)',key,mac,now+10*minute,5,now)]
+ if(setup)statements.push(q("INSERT OR REPLACE INTO mail_settings(slot,sealed,updated) VALUES('pending',?,?)",context,now))
+ await env.DB.batch(statements)
+ return result()
+ }
+ if(purpose==='reset'&&ctx){
+   ctx.waitUntil(issue().catch(()=>{}))
+   return result()
+ }
+ return issue()
+}

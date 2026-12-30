@@ -30,3 +30,9 @@
 #memberPanel #switchForm,#memberPanel a.quiet{border:none;background:none;padding-inline:0}
 #memberPanel a.quiet{color:#59675f;font-weight:400}
 #emailForm button:disabled{cursor:progress}
+#memberPanel .otp{display:flex;gap:8px;align-items:center}
+#memberPanel .otp input{min-width:0;margin:6px 0}
+#memberPanel .sendCode{flex:none;margin-right:0}
+#memberPanel .mailStatus{display:block;font-size:14px;color:#445e54;margin-bottom:12px}
+#memberPanel #forgot{border:none;background:transparent;color:#07584d}
+#memberPanel form+form{border-top:1px solid #d7ded6;margin-top:14px;padding-top:16px}

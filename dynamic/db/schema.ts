@@ -14,7 +14,7 @@ export const reviews=sqliteTable('reviews',{
 export const credentials=sqliteTable('credentials',{
  uid:text().primaryKey().references(()=>members.uid),
  email:text().notNull().unique(), salt:text().notNull(), digest:text().notNull(),
- linked:integer().notNull().default(0)
+ verified:integer().notNull().default(0),linked:integer().notNull().default(0)
 })
 export const sessions=sqliteTable('sessions',{
  tokenHash:text().primaryKey(), uid:text().notNull().references(()=>credentials.uid),
@@ -23,3 +23,10 @@ export const sessions=sqliteTable('sessions',{
 export const attempts=sqliteTable('attempts',{
  bucket:text().primaryKey(), expires:integer().notNull(), hits:integer().notNull()
 },t=>[index('attempt_expiry').on(t.expires)])
+export const mailSettings=sqliteTable('mail_settings',{
+ slot:text().primaryKey(), sealed:text().notNull(), updated:integer().notNull()
+})
+export const challenges=sqliteTable('mail_codes',{
+ key:text().primaryKey(), mac:text().notNull(), expires:integer().notNull(),
+ tries:integer().notNull(), issued:integer().notNull()
+},t=>[index('mail_expiry').on(t.expires)])

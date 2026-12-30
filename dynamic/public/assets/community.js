@@ -45,26 +45,89 @@ window.Community=(()=>{
    el.working=true
    try{await fn(el)}catch(err){alert(err.message)}finally{el.working=false}
  }}
+ function codeField(){
+   return '<label>邮箱验证码<div class="otp"><input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 位数字" required><button type="button" class="sendCode">发送验证码</button></div></label><small role="status" class="mailStatus">10 分钟内有效，请勿向他人透露。</small>'
+ }
+ function bindCode(form,purpose){
+   const button=form.querySelector('.sendCode')
+   if(!button)return
+   button.onclick=async()=>{
+     const email=form.elements.email,status=form.querySelector('.mailStatus')
+     if(email&&!email.reportValidity())return
+     button.disabled=true
+     status.textContent='正在请求发送…'
+     try{
+       await api('send-code',{purpose,email:email?.value})
+       status.textContent=purpose==='reset'?'如邮箱已验证，请查收邮件并检查垃圾箱。':'请查收验证码，10 分钟内有效。'
+       form.elements.code.focus()
+       let left=60
+       button.textContent=left+' 秒'
+       const timer=setInterval(()=>{
+         if(!button.isConnected||!--left){clearInterval(timer);button.disabled=false;button.textContent='重新发送'}
+         else button.textContent=left+' 秒'
+       },1000)
+     }catch(e){status.textContent=e.message;button.disabled=false}
+   }
+ }
+ function verifyEmail(){
+   modal('验证账号邮箱','<form id="emailForm">'+codeField()+'<button class="cta">确认验证</button></form>')
+   const form=panel.querySelector('form')
+   bindCode(form,'verify')
+   form.onsubmit=execute(async f=>{
+     await api('verify-email',{code:f.elements.code.value})
+     me.verified=true;account()
+   })
+ }
+ function mailSetup(){
+   modal('邮件设置','<p>当前状态 · '+(me.mailReady?'已启用，更换配置前旧配置继续使用':'未启用')+'</p>'+
+   '<p>在 <a href="https://app.brevo.com/" target="_blank" rel="noopener noreferrer">Brevo</a> 验证发件人并创建 API 密钥，测试邮件将发送到管理员登录邮箱。</p>'+
+   '<form autocomplete="off"><label>已验证的发件邮箱<input name="sender" type="email" autocomplete="off" required></label><label>Brevo API 密钥<input name="apiKey" type="password" autocomplete="new-password" minlength="20" maxlength="512" required></label><button class="cta">发送测试邮件</button></form>'+
+   '<form><label>管理员收到的验证码<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><button class="cta">确认并启用</button></form><p role="status" id="mailStatus"></p>')
+   const [setup,enable]=panel.querySelectorAll('form')
+   const status=panel.querySelector('#mailStatus')
+   setup.onsubmit=execute(async f=>{
+     status.textContent='正在发送…'
+     try{
+       await api('mail-setup',{sender:f.elements.sender.value.trim(),apiKey:f.elements.apiKey.value.trim()})
+       status.textContent='请在 10 分钟内输入收到的验证码。'
+       enable.elements.code.focus()
+     }catch(e){status.textContent=e.message}finally{f.elements.apiKey.value=''}
+   })
+   enable.onsubmit=execute(async f=>{
+     await api('mail-enable',{code:f.elements.code.value})
+     me.mailReady=true
+     modal('邮件服务已启用','<p>新用户注册时需验证邮箱，已验证的会员可以通过邮件重置密码。</p>')
+   })
+ }
  function passwordForm(mode='login'){
    const signup=mode==='signup',link=mode==='link-password',change=mode==='change-password'
-   const title=signup?'注册账号':link?'设置邮箱登录密码':change?'修改密码':'邮箱登录'
+   const reset=mode==='reset',needsCode=reset||signup&&me.mailReady
+   if(reset&&!me.mailReady){
+     modal('找回密码','<p>管理员尚未启用邮件服务，暂时无法发送重置验证码。若仍在其他设备登录且记得当前密码，可在「我的账号」中修改。</p><button id="goLogin">返回登录</button>')
+     panel.querySelector('#goLogin').onclick=()=>passwordForm()
+     return
+   }
+   const title=reset?'找回密码':signup?'注册账号':link?'设置邮箱登录密码':change?'修改密码':'邮箱登录'
    const pass=(label,name,auto)=>'<label>'+label+'<input type="password" name="'+name+'" minlength="10" maxlength="128" autocomplete="'+auto+'" placeholder="10–128 个字符" required></label>'
    const legacy='<a class="quiet" target="_top" href="/signin-with-chatgpt?return_to='+encodeURIComponent('/'+location.hash)+'">旧账号 / 管理员首次登录</a>'
    modal(title,'<form id="emailForm">'+
      (link?'<p>绑定当前已登录账号的邮箱，保留原有收藏和留言。</p>':change?'': '<label>邮箱<input name="email" type="email" autocomplete="username" autocapitalize="none" maxlength="254" required placeholder="name@example.com"></label>')+
      (signup?'<label>公开昵称<input name="nickname" autocomplete="nickname" maxlength="18" required placeholder="如：梧桐树下"></label>':'')+
+     (needsCode?codeField():'')+
      (change?pass('当前密码','current','current-password'):'')+
-     pass(change||link?'新密码':'密码','password',mode==='login'?'current-password':'new-password')+
+     pass(reset||change||link?'新密码':'密码','password',mode==='login'?'current-password':'new-password')+
      (mode==='login'?'':pass('确认密码','repeat','new-password'))+
-     (signup?'<p>邮箱仅作登录名，暂不支持邮件找回密码。请使用自己的邮箱和独立密码。</p>':'')+
-     '<p role="alert" id="accountError"></p><button class="cta" type="submit">'+(signup?'注册并登录':mode==='login'?'登录':'保存密码')+'</button></form>'+
-     (link||change?'<button id="backAccount">返回账号</button>':'<button id="switchForm">'+(signup?'已有账号，去登录':'没有账号？免费注册')+'</button><br>'+legacy))
+     (signup&&!me.mailReady?'<p>邮件服务尚未启用，启用后请在「我的账号」验证邮箱。</p>':'')+
+     '<p role="alert" id="accountError"></p><button class="cta" type="submit">'+(reset?'重置密码':signup?'注册并登录':mode==='login'?'登录':'保存密码')+'</button></form>'+
+     (link||change?'<button id="backAccount">返回账号</button>':'<button id="switchForm">'+(signup||reset?'返回登录':'没有账号？免费注册')+'</button>'+(mode==='login'?'<button id="forgot">忘记密码？</button>':'')+'<br>'+legacy))
    if(change||link)panel.querySelector('#backAccount').onclick=account
-   else panel.querySelector('#switchForm').onclick=()=>passwordForm(signup?'login':'signup')
+   else panel.querySelector('#switchForm').onclick=()=>passwordForm(signup||reset?'login':'signup')
+   if(mode==='login')panel.querySelector('#forgot').onclick=()=>passwordForm('reset')
    const form=panel.querySelector('form')
+   if(needsCode)bindCode(form,mode)
    form.onsubmit=async e=>{
      e.preventDefault()
-     const submit=form.querySelector('button'),err=form.querySelector('[role=alert]')
+     const submit=form.querySelector('[type=submit]'),err=form.querySelector('[role=alert]')
      if(submit.disabled)return
      const fields=Object.fromEntries(new FormData(form))
      if(mode!=='login'&&fields.password!==fields.repeat){err.textContent='两次密码不一致';return}
@@ -72,6 +135,12 @@ window.Community=(()=>{
      submit.disabled=true;err.textContent='正在处理…'
      try{
        await api(mode,fields)
+       if(reset){
+         passwordForm()
+         panel.querySelector('#accountError').textContent='密码已重置，请重新登录。'
+         panel.querySelector('[name=email]').value=fields.email
+         return
+       }
        const fresh=await api('me')
        if(fresh.method!=='password')throw Error('无法保持登录，请允许本站 Cookie 后重新登录')
        location.reload()
@@ -89,6 +158,11 @@ window.Community=(()=>{
    const guest=JSON.parse(localStorage.getItem('shspots.fav')||'[]')
    modal('我的账号','<h3>'+safe(me.member.nickname)+'</h3><p>'+(me.admin?'管理员':'会员')+' · '+(dirty?'未同步':saving?'同步中':'已同步')+'</p><p>收藏、行程和私人评分随账号保存。公开评价可在对应景点修改或删除。</p><a class="cta" id="myTrips" href="#/plan">我的清单</a>'+
      (me.admin?'<button id="desk">后台管理</button>':'')+(guest.length?'<button id="mergeGuest">合并此设备的游客收藏</button>':'')+exit)
+   if(me.method==='password'&&!me.verified&&me.mailReady){
+     const verify=document.createElement('button')
+     verify.textContent='验证邮箱以便找回密码';verify.onclick=verifyEmail
+     panel.insertBefore(verify,panel.lastElementChild)
+   }
    if(me.method==='password'||!me.linked){
      const edit=document.createElement('button')
      edit.textContent=me.method==='password'?'修改密码':'设置邮箱登录密码'
@@ -113,9 +187,10 @@ window.Community=(()=>{
  }
  async function desk(offset){
    const data=await api('admin?offset='+offset)
-   modal('后台管理','<p>第 '+(offset/50+1)+' 页 · 待审优先</p><button id="backPage">上一页</button><button id="nextPage">下一页</button><h3>评价审核</h3>'+
+   modal('后台管理','<button id="mailSetup">邮件设置</button><p>第 '+(offset/50+1)+' 页 · 待审优先</p><button id="backPage">上一页</button><button id="nextPage">下一页</button><h3>评价审核</h3>'+
      (data.rows.map((r,i)=>'<section><b>'+safe(SPOTS.find(s=>s.id===r.spot)?.name)+' · '+labels[r.status]+'</b>'+entry(r)+'<button data-approve="'+i+'">通过</button><button data-hide="'+i+'">隐藏</button></section>').join('')||'<p>暂无留言</p>')+
      '<h3>会员管理</h3>'+data.members.map((m,i)=>'<article>'+safe(m.nickname)+' · '+date(m.joined)+(m.uid===me.uid?' · 本人':'<button data-user="'+i+'">'+(m.muted?'恢复留言':'限制留言')+'</button>')+'</article>').join(''))
+   panel.querySelector('#mailSetup').onclick=mailSetup
    const prev=panel.querySelector('#backPage'),next=panel.querySelector('#nextPage')
    prev.disabled=!offset;next.disabled=Math.max(data.rows.length,data.members.length)<50
    prev.onclick=execute(()=>desk(offset-50));next.onclick=execute(()=>desk(offset+50))
