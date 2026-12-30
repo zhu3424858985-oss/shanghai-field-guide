@@ -198,7 +198,7 @@ window.Community=(()=>{
    return '<article><b>'+safe(r.nickname)+'</b> · <strong>'+r.score+' / 5</strong> · '+date(r.updated)+'<p>'+safe(r.body)+'</p></article>'
  }
  async function desk(){
-   const {openDashboard}=await import('/assets/dashboard.mjs?v=1')
+   const {openDashboard}=await import('/assets/dashboard.mjs?v=2')
    return openDashboard({panel,modal,api,execute,me,safe,date,labels,mailSetup,
      spotName:id=>SPOTS.find(s=>s.id===id)?.name||id})
  }

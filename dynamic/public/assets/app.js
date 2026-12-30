@@ -1175,7 +1175,7 @@ const SEARCH_INDEX = (function(){
     (s.food||[]).forEach(function(x, k){
       idx.push({k:'food', id:s.id, f:'food' + k, label:x[0],
         sub:s.name + ' · 吃的',
-        hay:[x[0], x[1]||'', FOODIS[s.id + '-f' + (k + 1)]||''].join(' ').toLowerCase()});
+        hay:[x[0], x[1]||'', FOODIS[s.id + '-f' + (x[3]??(k + 1))]||''].join(' ').toLowerCase()});
     });
     (s.stay||[]).forEach(function(x, k){
       idx.push({k:'stay', id:s.id, f:'stay' + k, label:x[0],
@@ -1606,7 +1606,7 @@ function evItemHtml(e, today){
     </summary>
     <div class="agenda-info"><p>${esc(e.why)}</p>
       <p>${esc(e.area)}${e.closed?' · '+esc(e.closed)+'闭馆':''}${price!==e.price?' · '+esc(e.price):''}</p>
-      <small><a href="${esc(e.src[1])}" target="_blank" rel="noopener">${esc(e.src[0])} ↗</a> · 资料日期 ${e.checked}</small>
+      <small>${e.src[1]?`<a href="${esc(e.src[1])}" target="_blank" rel="noopener">${esc(e.src[0])} ↗</a> · `:''}资料日期 ${e.checked}</small>
     </div></details>`;
 }
 const EV_FILTERS = [['all','全部'],['on','今日活动'],['show','演出'],['expo','展览'],['city','城市活动'],['free','免费'],['kid','亲子']];
@@ -1987,7 +1987,7 @@ function autoAlloc(ids, days, prefs){
 
 function reconcilePlan(){
   const st = planState();
-  const ids = favList();
+  const ids = favList().filter(id=>META[id]||onlineStop(id));
   if(!ids.length) return st;
   if(!st.days || st.days < 1){
     const t = ids.reduce(function(x, id){ return x + (META[id] ? META[id].hrs : 2); }, 0);
@@ -2495,7 +2495,7 @@ function renderPlan(){
   const shared = window.__shared;
 
   const st = reconcilePlan();
-  const ids = favList();
+  const ids = favList().filter(id=>META[id]||onlineStop(id));
 
   const banner = shared ? (
     '<div class="share-banner">' +
@@ -2777,7 +2777,7 @@ function stayList(){
       if(/江景|黄浦江|外滩|临水|江边/.test(txt)) htags.push('view');
       if(/1929|老楼|老饭店|历史|石库门|铜顶/.test(txt)) htags.push('history');
       out.push({
-        key: sp.id + '#' + i, sid: sp.id, sname: sp.name, no: sp.no, sno: sp.no,
+        key: sp.id + '#' + (h[5]??i), sid: sp.id, sname: sp.name, no: sp.no, sno: sp.no,
         name: h[0], kind: kind, type: t, desc: h[2], priceStr: h[3],
         price: num, cond: h[4] || [], zone: m.zone, zk: m.zk, htags: htags
       });
@@ -3476,7 +3476,7 @@ Object.assign(PLANS, {
 
 function planDayHTML(s){
   const arr = PLANS[s.id];
-  if(!arr) return '';
+  if(!arr) return '<p>加入清单后，可自行安排游览时间。</p>';
   const items = arr.map(function(x){
     const t = x[0].indexOf('{') > -1 ? timeFmt(x[0]) : x[0];
     return '<li><time>' + t + '</time><div><h5>' + x[1] + '</h5><p>' + x[2] + '</p></div></li>';
@@ -3691,7 +3691,7 @@ function renderDetail(id, focus){
     }).join('') + '</div>';
 
   const food = s.food.map(function(f, k){
-    const fid = s.id + '-f' + (k + 1);
+    const fid = s.id + '-f' + (f[3]??(k + 1));
     return '<li id="food' + k + '"' + (f[2] ? '' : ' class="no-img"') + '>' +
       (f[2] ? '<div class="fimg">' + imgTag(f[2], s.name + ' · ' + f[0]) + '</div>' : '') +
       '<div><b>' + f[0] + '</b><span>' + f[1] + '</span>' +
@@ -3713,12 +3713,12 @@ function renderDetail(id, focus){
   }).join('');
   const tips = s.tips.map(t => '<li>' + t + '</li>').join('');
 
-  const credit = s.photo ? '<a href="credits.html#'+s.id+'">摄影 · '+esc(s.photo.artist)+' / '+esc(s.photo.license)+'</a>' : '主题插画 · 非实景';
+  const credit = s.customCover ? '站点上传图片' : s.photo ? '<a href="credits.html#'+s.id+'">摄影 · '+esc(s.photo.artist)+' / '+esc(s.photo.license)+'</a>' : '主题插画 · 非实景';
   app.innerHTML =
     '<article class="detail">' +
       '<a class="back" href="#/">← 返回全部</a>' +
       '<figure class="hero-img">' +
-        '<div class="g-track">' + imgTag(s.img,s.name+(s.photo?' · '+s.photo.title:' · 主题插画'),true) + '</div></figure>' +
+        '<div class="g-track">' + imgTag(s.img,s.name+(s.customCover?'':s.photo?' · '+s.photo.title:' · 主题插画'),true) + '</div></figure>' +
       '<p class="cover-credit">'+credit+'</p>'+
       '<div class="spot-head">' +
         '<div class="sh-top">' +

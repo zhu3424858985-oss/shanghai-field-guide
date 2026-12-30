@@ -43,7 +43,7 @@ const mf=new Miniflare({
 })
 try{
  const db=await mf.getD1Database('DB')
- for(const file of ['0000_accounts','0001_email_login','0002_mail_codes'])
+ for(const file of ['0000_accounts','0001_email_login','0002_mail_codes','0003_lucky_forge'])
    for(const sql of readFileSync('drizzle/'+file+'.sql','utf8').split('--> statement-breakpoint'))await db.prepare(sql).run()
  let uid='owner',cookie='',legacy=true
  async function call(path,body,status=200){
