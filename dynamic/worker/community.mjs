@@ -1,3 +1,4 @@
+import {dashboard} from './dashboard.mjs'
 import {mailReady} from './mail.mjs'
 import {identity,login} from './login.mjs'
 const keys=new Set(['fav','rate','ratefood','web','plan','planPrev','favPrev'].map(k=>'shspots.'+k))
@@ -32,6 +33,10 @@ export async function community(req,env,spots,ctx){
    return reply({rows,mine})
  }
  if(!authenticated)return fail('请先登录',401)
+ if(get&&action==='dashboard'){
+   if(!admin||!member)return fail('仅管理员可用',403)
+   return reply(await dashboard(all,spots))
+ }
  if(get&&action==='admin'){
    if(!admin)return fail('仅管理员可用',403)
    const offset=Math.max(0,parseInt(url.searchParams.get('offset'))||0)
