@@ -1594,7 +1594,7 @@ function evItemHtml(e, today){
   const status=evStatus(e,today);
   const tags=[...new Set(e.tags||[])].filter(t=>!e.price.includes(t));
   if(status.s==='closed'||status.s==='soon') tags.unshift(status.txt);
-  const price=e.price.length>12 ? (e.price.includes('¥') ? e.price.match(/¥[0-9]+/)[0]+' 起' : '查看票价') : e.price;
+  const price=e.price.length>12 ? (/¥[0-9]+/.test(e.price) ? e.price.match(/¥[0-9]+/)[0]+' 起' : '查看票价') : e.price;
   return `<details class="agenda-row">
     <summary>
       <span class="agenda-date">${evRange(e)}<small>${esc(e.time||'')}</small></span>
@@ -1617,7 +1617,7 @@ function evFiltered(){
     if(e.to < today) return false;
     if(f === 'all') return true;
     if(f === 'on'){ const st = evStatus(e, today); return st.s === 'on'; }
-    if(f === 'free') return e.price === '免费';
+    if(f === 'free') return e.price.startsWith('免费');
     if(f === 'kid') return (e.tags || []).indexOf('亲子') > -1;
     return e.kind === f;
   });
@@ -1645,7 +1645,7 @@ function renderEvents(){
       '<div class="ev-head">' +
         '<p class="eyebrow">Shanghai Calendar</p>' +
         '<h1>演出与展览</h1>' +
-        '<p class="sub">'+today+' · '+onToday+' 项在档期内，场次以主办方为准</p>' +
+        '<p class="sub">'+today+' '+evDow(today)+' · 今日 '+onToday+' 项 · 点开查看详情</p>' +
         (!all.length ? '<p role="status">暂无匹配活动，可到下方平台查询。</p>' : '') +
         '<div class="ev-filters">' + chips + '</div>' +
       '</div>' +

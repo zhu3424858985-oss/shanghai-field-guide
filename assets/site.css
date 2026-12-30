@@ -701,66 +701,16 @@ body.is-detail .plan-link{margin-right:14px}
 .ev-wrap{padding:34px 0 10px}
 .ev-head h1{font-family:var(--serif);font-size:34px;letter-spacing:.02em;margin:4px 0 0}
 .ev-head .sub{font-size:13.5px;color:var(--muted);line-height:1.9;margin:10px 0 0;max-width:700px}
-.ev-today{background:#f7efe0;border-left:2px solid #cfae78;padding:12px 14px;margin:18px 0 6px;font-size:12.5px;color:#7a6338;line-height:1.9}
-.ev-today b{color:#5c4626}
 .ev-filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 6px}
 .ev-grp{margin-top:26px}
 .ev-grp>h2{font-family:var(--serif);font-size:19px;letter-spacing:.02em;border-bottom:1px solid var(--ink);padding-bottom:8px;display:flex;align-items:baseline;gap:10px}
 .ev-grp>h2 span{font-family:var(--sans);font-size:11.5px;color:var(--muted);font-weight:400}
-.ev-item{display:flex;gap:16px;padding:15px 0;border-bottom:1px dashed var(--line)}
-.ev-when{flex:0 0 98px;font-family:var(--serif);font-size:12.5px;color:var(--accent);line-height:1.7}
-.ev-when em{display:block;font-style:normal;font-size:11px;color:#a09070;margin-top:2px}
-.ev-b{flex:1;min-width:0}
-.ev-b h3{font-size:15px;font-weight:600;line-height:1.5}
-.ev-b h3 small{font-size:11.5px;font-weight:400;color:var(--muted);margin-left:6px}
-.ev-meta{font-size:12px;color:var(--muted);line-height:1.8;margin-top:4px}
-.ev-why{font-size:12.5px;color:#3f3b34;line-height:1.75;margin-top:5px}
-.ev-badges{margin-top:7px;display:flex;gap:6px;flex-wrap:wrap}
-.ev-b{font-size:11px;padding:1px 7px;border:1px solid var(--line);border-radius:2px;color:var(--muted)}
-.ev-b.on{border-color:#8a6a3f;color:#7a5b2e;background:#f7efe0}
-.ev-b.free{border-color:#78906a;color:#5a7350;background:#f0f4ec}
-.ev-b.warn{border-color:#b4745a;color:#8f3f22;background:#fbeee9}
-.ev-b.off{border-color:#ccc;color:#a8a29a}
-.ev-src{font-size:11.5px;margin-top:6px}
-.ev-src a{color:var(--water);text-decoration:none;border-bottom:1px solid #cddbdd}
-.ev-src a:hover{color:var(--accent);border-bottom-color:var(--accent)}
-.ev-item.is-off{opacity:.5}
 .ev-links{margin-top:30px;border-top:1px solid var(--line);padding-top:18px}
 .ev-links h2{font-family:var(--serif);font-size:17px;margin-bottom:10px}
 .ev-links .row{display:flex;gap:10px;flex-wrap:wrap}
 .ev-links a{font-size:12.5px;padding:8px 14px;border:1px solid var(--line);border-radius:2px;color:#3f3b34;text-decoration:none;transition:.2s}
 .ev-links a:hover{border-color:var(--accent);color:var(--accent)}
 .ev-note{font-size:11.5px;color:#9a9384;line-height:1.8;margin-top:12px}
-/* 首页活动大卡 */
-.ev-block{margin:46px 0 10px;padding:30px 30px 34px;background:#f7f1e4;border:1px solid #ece2cd;border-radius:4px}
-.eb-h{display:flex;justify-content:space-between;align-items:flex-end;gap:22px;flex-wrap:wrap;margin-bottom:22px}
-.eb-kicker{font-size:10.5px;letter-spacing:.22em;color:#9a8355;text-transform:uppercase;margin:0 0 8px}
-.eb-h h2{font-family:var(--serif);font-size:28px;letter-spacing:.02em;margin:0;line-height:1.32;font-weight:600}
-.eb-h h2 em{font-style:normal;color:var(--accent);font-size:30px;padding:0 2px}
-.eb-sub{font-size:13.2px;color:#6d6455;margin:8px 0 0;line-height:1.8}
-.eb-more{font-size:13.2px;color:#7a5b2e;text-decoration:none;border:1px solid #c8b184;background:#fffdf8;padding:11px 20px;border-radius:2px;white-space:nowrap;transition:.2s}
-.eb-more:hover{background:#7a5b2e;border-color:#7a5b2e;color:#fdf8ee}
-.eb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.ec{display:block;background:#fffdf8;border:1px solid #e6dbc4;border-radius:3px;padding:22px 22px 18px;text-decoration:none;color:inherit;transition:.22s}
-.ec:hover{border-color:#b9a77f;box-shadow:0 12px 28px rgba(60,45,20,.10);transform:translateY(-2px)}
-.ec-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:13px}
-.ec-date{font-family:var(--serif);font-size:27px;letter-spacing:.02em;line-height:1.05;color:var(--ink)}
-.ec-date small{display:block;font-family:var(--sans);font-size:11.5px;color:#8d8271;font-weight:400;margin-top:7px;letter-spacing:.06em}
-.ec-chip{font-size:11.5px;line-height:1;padding:7px 10px;border-radius:2px;border:1px solid #b4745a;color:#8f3f22;background:#fbeee7;white-space:nowrap}
-.ec-chip.on{border-color:#78906a;color:#526b48;background:#eef3e8}
-.ec h3{font-size:18px;font-weight:600;line-height:1.5;margin:0 0 9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ec-venue{font-size:13.2px;color:#7e7466;line-height:1.7;margin:0 0 8px}
-.ec-line{font-size:13.6px;color:#3f3b34;margin:0 0 13px;display:flex;gap:13px;align-items:baseline;flex-wrap:wrap}
-.ec-line b{font-weight:600;color:var(--accent)}
-.ec-line b.free{color:#526b48}
-.ec-why{font-size:13.2px;color:#4c463c;line-height:1.78;margin:0;padding-top:13px;border-top:1px dashed #e0d5bf;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-@media(max-width:960px){.eb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ev-block{padding:24px 22px 26px}}
-@media(max-width:640px){.eb-grid{grid-template-columns:1fr;gap:14px}.ev-block{padding:20px 16px 22px;margin:34px 0 8px}.eb-h h2{font-size:22px}.eb-h h2 em{font-size:23px}.ec{padding:18px}.ec-date{font-size:24px}.ec h3{font-size:17px}.eb-more{padding:9px 15px;font-size:12.5px}}
-@media(max-width:640px){
-  .ev-item{flex-direction:column;gap:4px}
-  .ev-when{flex:none}
-}
-
 /* =========================================================
    Shanghai Field Guide — 2026 editorial refresh
    Appended after the original stylesheet so every existing
@@ -2515,11 +2465,7 @@ body.is-detail .site-head{
   color:var(--ink-2);
 }
 
-.ev-today{
-  border-color:rgba(12,102,97,.17);
-  border-radius:16px;
-  background:rgba(12,102,97,.06);
-}
+
 
 .ev-filters .fchip,
 .stay-filters .fchip{
@@ -3244,8 +3190,6 @@ details[open]>summary::after{content:'−'}
 .day-map .map-stops a{white-space:normal;overflow-wrap:anywhere}
 .spot-fold .food li.no-img{display:block}
 .plan-fold .guide{padding-top:10px}
-details.ev-extra summary{font-size:13px;color:#734329;cursor:pointer}
-details.ev-extra{margin-top:8px}
 @media(max-width:640px){
   .home-hero .hero-collage{max-height:225px;min-height:0}
   .home-hero .hero-copy h1{font-size:clamp(36px,10vw,48px)}
@@ -3286,12 +3230,12 @@ details.ev-extra{margin-top:8px}
 .agenda-info p{margin:0 0 6px}
 .agenda-info a{text-decoration:underline}
 @media(max-width:760px){
- .agenda-row summary{grid-template-columns:minmax(0,1fr) minmax(0,105px) 12px;gap:10px;padding:16px 0}
- .agenda-date{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:15px}
+ .agenda-row summary{grid-template-columns:minmax(0,1fr) fit-content(106px) 12px;gap:10px;padding:16px 0}
+ .agenda-date{grid-column:1;grid-row:1;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:15px}
  .agenda-date small{margin:0;font-size:13px}
  .agenda-main{grid-column:1/3;grid-row:2}
  .agenda-main strong{font-size:17px}
- .agenda-price{grid-column:1/3;grid-row:3;text-align:left;font-size:14px}
+ .agenda-price{grid-column:2/4;grid-row:1;align-self:start;font-size:14px}
  .agenda-row summary::after{grid-column:3;grid-row:2}
  .agenda-info{margin-left:0;padding:12px;font-size:14px}
  .ev-wrap .ev-filters{display:flex;flex-wrap:wrap;gap:6px}

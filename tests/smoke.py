@@ -17,6 +17,7 @@ def check(page):
     rows=find('.agenda-row')
     rows.first.wait_for()
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'calendar overflow'
+    assert rows.evaluate_all('(rows)=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)')
     assert rows.first.inner_text().count('免费')==1
     rows.first.locator('summary').click()
     expect(rows.first.locator('.agenda-info a')).to_be_visible()
@@ -38,7 +39,12 @@ def check(page):
     expect(cards).to_have_count(43)
     find('#forecast summary').click()
     expect(find('#wxReload')).to_be_visible()
-    print('search, filters and weather fallback OK')
+    page.route('https://api.open-meteo.com/**',lambda r:r.fulfill(json={'daily':{
+        'time':['2026-12-30'],'sunset':['2026-12-30T17:02'],'weather_code':[0],
+        'temperature_2m_max':[11],'temperature_2m_min':[3],'precipitation_probability_max':[0]}}))
+    find('#wxReload').click()
+    expect(find('.wx-s')).to_have_text('日落 17:02')
+    print('search, filters, weather fallback and retry OK')
     fav=find('#grid [data-fav=bund]')
     fav.click()
     page.reload()
