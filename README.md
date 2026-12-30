@@ -4,6 +4,14 @@ Shanghai Field Guide 是一份可以用来安排上海自由行的旅行指南�
 
 [打开网站](https://zhu3424858985-oss.github.io/shanghai-field-guide/) · [规划行程](https://zhu3424858985-oss.github.io/shanghai-field-guide/#/plan) · [上海三日游攻略](https://zhu3424858985-oss.github.io/shanghai-field-guide/guides/three-days.html)
 
+## 设计与分工
+
+查上海景点时，交通、机位、票价和吃饭地点往往需要分开查。这个项目把它们放在同一份行程里，让第一次来上海的游客也能按时间和兴趣安排路线。
+
+项目发起人确定方向、提出功能需求并收集使用反馈。AI 协助实现前端、数据整理、自动化测试和文档。针对“文字有一点多”的反馈，首页卡片只展示选地点所需的摘要，详情按主题展开，保留机位和站位示意图。
+
+[演出与展览](https://zhu3424858985-oss.github.io/shanghai-field-guide/#/events) 按上海日期隐藏已结束活动。点活动行可展开简介、地址和来源。“今日活动”根据已录入的日期、闭馆日和每周场次筛选，不能保证当日有余票。
+
 ## 第一次使用
 
 ### 从零规划 1–5 天的行程
@@ -70,7 +78,7 @@ Shanghai Field Guide 是一份可以用来安排上海自由行的旅行指南�
 - 收藏、评分、备注和行程保存在当前浏览器的 `localStorage` 中，不会自动跨设备同步。清除网站数据前请先导出备份。
 - 首页的 JSON 备份包含行程、站内收藏、景点评分和美食评分。已加入行程的联网地点会随行程保留，单独的「库外收藏」列表不在备份内。
 - 分享链接包含天数、每日地点顺序、联网地点名称和区域，以及已保存的站内景点评分，包括行程外的评分。个人备注、预算设置和住宿选择不随链接分享。
-- 联网检索时，搜索词会发送给百度地图。打开地图时，目标地点会传给高德地图。图片使用远程资源，天气来自 Open-Meteo，缓存 30 分钟。
+- 联网检索时，搜索词会发送给百度地图。打开地图时，目标地点会传给高德地图。景点封面使用本地图片，详见[摄影署名及许可](credits.html)。首页展开天气时请求 Open-Meteo，失败时显示提示。
 
 ## 开发与发布
 
@@ -78,7 +86,10 @@ Shanghai Field Guide 是一份可以用来安排上海自由行的旅行指南�
 
 | 文件 | 用途 |
 | --- | --- |
-| `index.html` | 互动网站入口、样式、应用逻辑和 `SPOTS` 地点数据 |
+| `index.html` | 互动网站入口和静态攻略目录 |
+| `assets/start.js`、`assets/app.js`、`assets/ui.js`、`assets/site.css` | 数据加载、应用逻辑、界面和样式 |
+| `data/spots.json`、`data/events.json` | 景点与活动资料，活动含来源、资料日期和档期 |
+| `assets/photos/`、`assets/*.svg` | 31 张本地照片和 5 款主题插画 |
 | `build-guides.cjs` | 从站内数据生成独立攻略、首页攻略目录、页面元数据和网站地图 |
 | `guides/*.html` | 43 篇景点攻略和一篇三日游路线 |
 | `guides/guide.css` | 独立攻略共用样式 |
@@ -97,12 +108,14 @@ Shanghai Field Guide 是一份可以用来安排上海自由行的旅行指南�
 python3 -m http.server 8000
 ```
 
-打开 [本地首页](http://localhost:8000/)。联网检索、天气和远程图片需要网络连接。
+打开 [本地首页](http://localhost:8000/)。请通过 HTTP 访问，直接双击 HTML 无法可靠读取 JSON。联网检索和天气需要网络连接。
+
+安装测试依赖 `python3 -m pip install playwright`、`python3 -m playwright install chromium` 后，在另一个终端运行 `python3 tests/smoke.py` 检查桌面及手机宽度下的主要交互。
 
 ### 更新内容
 
-1. 修改 `index.html` 中的地点数据或互动功能。维护联网地点介绍时，更新 `PLACE_READS` 中的名称、区名、简介、建议和来源链接，同时检查同名入口能否正确区分。要改独立攻略模板或三日游正文，请编辑 `build-guides.cjs`。直接编辑生成的 HTML 会在下次生成时被覆盖。
-2. 更新地点数据或模板后，在仓库根目录执行 `node build-guides.cjs`。脚本使用 Node.js 内置模块，无需安装依赖。脚本会执行站内地点数据定义，请只对可信的仓库内容运行。
+1. 修改 `data/` 下对应的 JSON 或 `assets/` 中的前端代码。维护联网地点介绍时，更新 `PLACE_READS` 中的名称、区名、简介、建议和来源链接，同时检查同名入口能否正确区分。要改独立攻略模板或三日游正文，请编辑 `build-guides.cjs`。直接编辑生成的 HTML 会在下次生成时被覆盖。
+2. 更新地点数据或模板后，在仓库根目录执行 `node build-guides.cjs`。脚本使用 Node.js 内置模块，无需安装依赖。脚本以 JSON 读取景点数据。
 3. 检查首页目录、独立攻略、网站地图和行程功能。若删除或更名了景点，检查并清理旧版生成页面。功能、数据范围或操作方式变化时，同步更新本 README。
 4. 将源码和生成文件一同提交到 GitHub。合入 `main` 后，在 [GitHub Actions](https://github.com/zhu3424858985-oss/shanghai-field-guide/actions) 确认 Pages 部署成功，再检查正式网址。
 

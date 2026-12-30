@@ -1,0 +1,23 @@
+name: Browser checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/course-polish]
+  pull_request:
+    paths: ['assets/**','data/**','index.html','tests/**']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install playwright && python -m playwright install chromium --only-shell
+      - run: |
+          node build-guides.cjs
+          git diff --exit-code --stat
+          python3 -m http.server 8000 > /tmp/server.log 2>&1 &
+          python3 -u tests/smoke.py
