@@ -2,7 +2,33 @@
 
 Shanghai Field Guide 是一份可以用来安排上海自由行的旅行指南。你可以从 43 个地点、141 个拍照机位中挑选想去的地方，也可以联网搜索站内尚未收录的景点，把它们排进同一份行程。
 
-[打开网站](https://zhu3424858985-oss.github.io/shanghai-field-guide/) · [规划行程](https://zhu3424858985-oss.github.io/shanghai-field-guide/#/plan) · [上海三日游攻略](https://zhu3424858985-oss.github.io/shanghai-field-guide/guides/three-days.html)
+**[打开动态网站（课程演示）](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/)** · [活动日历](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/#/events) · [行程规划](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/#/plan)
+
+游客无需登录 ChatGPT 或注册本站账号，即可浏览景点、查看活动和规划行程。演示云端收藏、评价和后台管理时，请使用上方动态网站。
+
+## 部署方式与端口配置
+
+| 环节 | 本项目的配置 |
+| --- | --- |
+| 正式发布 | 通过 ChatGPT Sites 构建并发布，网站在云端运行，开发电脑关机后仍可访问。 |
+| 公网入口 | 浏览器通过 HTTPS 默认端口 `443` 访问。网址无需附加端口号，开发电脑无需开放入站端口或配置路由器端口映射。 |
+| 后端与数据库 | Cloudflare Workers 处理同一域名下的 `/api/` 请求，后端通过 `DB` 绑定访问 Cloudflare D1。浏览器无需连接数据库端口。 |
+| 本地预览 | 仓库根目录的 `http://localhost:8000/` 仅用于本机预览静态版，无法用于远程验收或演示会员后台。 |
+
+GitHub Pages 托管静态游客版。动态版的完整工程由托管平台维护，修改 GitHub 仓库后还需在 ChatGPT Sites 中同步修改、预览并发布，才能更新动态网站。
+
+## 后台管理演示
+
+1. 在动态网站点击「登录 / 注册」。首次使用已配置的管理员身份时，选择「旧账号 / 管理员首次登录」。已绑定邮箱密码的管理员可直接用本站邮箱和密码登录。
+2. 打开「我的账号 → 后台管理 → 数据概览」，查看会员总数、近 7 天新增会员、景点收藏排行和评价统计。点击「刷新」重新读取数据。
+3. 打开「会员管理」查看会员及留言权限，再打开「评价审核」查看待审核和已处理的评价。课堂演示时仅查看即可，限制留言、通过或隐藏评价会改变正式站数据。
+4. 回到「数据概览」，点击「导出 Excel」，打开下载的 `.xlsx` 文件，对照「运营概览」工作表与页面统计。
+
+后台由管理员现场演示。普通会员看不到管理入口，服务端也会校验权限。
+
+### 静态游客版
+
+[打开 GitHub Pages 静态版](https://zhu3424858985-oss.github.io/shanghai-field-guide/) · [规划行程](https://zhu3424858985-oss.github.io/shanghai-field-guide/#/plan) · [上海三日游攻略](https://zhu3424858985-oss.github.io/shanghai-field-guide/guides/three-days.html)
 
 ## 动态会员版
 
@@ -173,7 +199,7 @@ Shanghai Field Guide 是一份可以用来安排上海自由行的旅行指南�
 
 两个数据任务都可在 GitHub Actions 中手动运行。定时任务可能延迟。新增公示来源时，同步维护解析规则、前端的 `VISIT_SOURCES` 和备用资料日期，检查任务日志与生成文件。
 
-### 本地预览
+### 本地预览（仅静态版）
 
 在仓库根目录启动静态服务器，无需先构建。
 
@@ -190,6 +216,6 @@ python3 -m http.server 8000
 1. 修改 `data/` 下对应的 JSON 或 `assets/` 中的前端代码。维护联网地点介绍时，更新 `PLACE_READS` 中的名称、区名、简介、建议和来源链接，同时检查同名入口能否正确区分。要改独立攻略模板或三日游正文，请编辑 `build-guides.cjs`。直接编辑生成的 HTML 会在下次生成时被覆盖。
 2. 更新地点数据或模板后，在仓库根目录执行 `node build-guides.cjs`。脚本使用 Node.js 内置模块，无需安装依赖。脚本以 JSON 读取景点数据。
 3. 检查首页目录、独立攻略、网站地图和行程功能。若删除或更名了景点，检查并清理旧版生成页面。功能、数据范围或操作方式变化时，同步更新本 README。
-4. 将源码和生成文件一同提交到 GitHub。合入 `main` 后，在 [GitHub Actions](https://github.com/zhu3424858985-oss/shanghai-field-guide/actions) 确认 Pages 部署成功，再检查正式网址。
+4. 将源码和生成文件一同提交到 GitHub。合入 `main` 后，在 [GitHub Actions](https://github.com/zhu3424858985-oss/shanghai-field-guide/actions) 确认 Pages 部署成功，再检查 GitHub Pages 静态版网址。
 
 站内资料的核对时间为 2026 年 12 月。活动排期、票价和开放安排可能变化，请以场馆或主办方的最新公告为准。
