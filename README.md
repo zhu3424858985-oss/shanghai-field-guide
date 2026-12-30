@@ -18,6 +18,12 @@ Shanghai Field Guide 是一份可以用来安排上海自由行的旅行指南�
 
 动态站以 Cloudflare Workers 运行服务端接口，D1 保存数据。权限检查、数据库迁移与前端改造见 dynamic 目录。使用 Node.js 24 在该目录执行 `node tests/accounts.mjs` 运行隔离测试。动态站独立部署，修改 Pages 不会更新动态站。
 
+### 邮箱功能实测
+
+2026 年 12 月 30 日，[动态会员版](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/)通过了从注册到找回密码的完整测试。网站通过 Gmail 和 Google Apps Script 发信，测试用户在 QQ 邮箱收到注册和重置验证码，完成注册后退出账号，通过「忘记密码？」重置密码，并用新密码重新登录。
+
+[查看测试时间、接口结果和数据库核对记录](dynamic/README.md#邮箱功能实测)
+
 ## 设计与分工
 
 查上海景点时，交通、机位、票价和吃饭地点往往需要分开查。这个项目把它们放在同一份行程里，让第一次来上海的游客也能按时间和兴趣安排路线。
