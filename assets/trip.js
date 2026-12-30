@@ -33,10 +33,17 @@ const TripTools = (() => {
     const today=evToday(), total=planBudget(st).total, partial=st.alloc.flat().some(onlineStop);
     start.value=dateAt(st.startDate,0);
     cap.value=Number.isSafeInteger(st.budgetCap)&&st.budgetCap>0?st.budgetCap:'';
-    function update(){
-      time.textContent=countdown(start.value,today,st.days);
+    function updateBudget(){
+      if(!cap.validity.valid){
+        cost.textContent="请输入 1 到 9999999 的整数";
+        cost.classList.add("over");
+        return;
+      }
       cost.textContent=balance(Number(cap.value),total,partial);
       cost.classList.toggle('over',!!cap.value&&total>Number(cap.value));
+    }
+    function updateDate(){
+      time.textContent=countdown(start.value,today,st.days);
       root.querySelectorAll('.day-h').forEach((h,i)=>{
         const date=dateAt(start.value||today,i);
         h.querySelector('h2').textContent='Day '+(i+1)+(start.value?' · '+date.slice(5).replace('-','/')+' 周'+'日一二三四五六'[new Date(date).getUTCDay()]:'');
@@ -44,14 +51,21 @@ const TripTools = (() => {
         h.querySelector('h2').insertAdjacentHTML('afterend',wxDay(i,date));
       });
     }
-    function save(){
-      if(!start.reportValidity()||!cap.reportValidity())return;
-      st.startDate=start.value;st.budgetCap=Number(cap.value);
-      update();savePlan(st);
-    }
-    start.onchange=cap.onchange=save;
-    cap.oninput=()=>{if(cap.validity.valid) update();else cost.textContent='请填写正整数';};
-    update();
+    start.onchange=()=>{
+      if(!start.reportValidity())return;
+      st.startDate=start.value;
+      updateDate();
+      savePlan(st);
+    };
+    cap.oninput=updateBudget;
+    cap.onchange=()=>{
+      updateBudget();
+      if(!cap.validity.valid)return;
+      st.budgetCap=Number(cap.value);
+      savePlan(st);
+    };
+    updateDate();
+    updateBudget();
     const tasks=Array.isArray(st.prep)?st.prep.filter(x=>x&&typeof x.title==='string').slice(0,30):defaults.map(title=>({title,done:false}));
     const list=panel.querySelector('.prep-list'), bar=panel.querySelector('progress'),form=panel.querySelector('form');
     function count(){
