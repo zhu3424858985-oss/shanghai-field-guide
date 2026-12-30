@@ -1,3 +1,4 @@
+import {mailReady} from './mail.mjs'
 import {identity,login} from './login.mjs'
 const keys=new Set(['fav','rate','ratefood','web','plan','planPrev','favPrev'].map(k=>'shspots.'+k))
 function reply(data,status=200){
@@ -5,20 +6,22 @@ function reply(data,status=200){
 }
 const fail=(message,status=400)=>reply({error:message},status)
 const clean=(s,max)=>typeof s==='string'&&s.trim()&&s.length<=max&&!/[\u0000-\u0008\u000b-\u001f]/.test(s)?s.trim():''
-export async function community(req,env,spots){
+export async function community(req,env,spots,ctx){
  const url=new URL(req.url), action=url.pathname.slice(5), h=req.headers
  const q=(sql,...args)=>args.length?env.DB.prepare(sql).bind(...args):env.DB.prepare(sql)
  const user=await identity(h,q,env)
  const {uid,admin,method}=user
  const authenticated=!!uid
- if(['signup','login','logout','link-password','change-password'].includes(action))return login(req,env,q,user,action)
+ if(['mail-setup','mail-enable','send-code','reset','verify-email','signup','login','logout','link-password','change-password'].includes(action))return login(req,env,q,user,action,ctx)
  const all=async(...a)=>(await q(...a).all()).results
  const get=req.method==='GET'
  const member=authenticated?await q('SELECT nickname,muted,version FROM members WHERE uid=?',uid).first():null
  if(get&&action==='me'){
    const data=member?await q('SELECT notebook,version FROM members WHERE uid=?',uid).first():null
    const linked=method==='legacy'&&!!await q('SELECT uid FROM credentials WHERE uid=?',uid).first()
-   return reply({authenticated,admin,method,linked,hasLegacy:!!h.get('oai-authenticated-user-id'),uid:authenticated?uid:null,member:member&&{...member,version:data.version},store:data?JSON.parse(data.notebook):{}})
+   const ready=await mailReady(q)
+   const verified=method==='legacy'||!!(authenticated&&await q('SELECT uid FROM credentials WHERE uid=? AND (verified=1 OR linked=1)',uid).first())
+   return reply({mailReady:ready,verified,authenticated,admin,method,linked,hasLegacy:!!h.get('oai-authenticated-user-id'),uid:authenticated?uid:null,member:member&&{...member,version:data.version},store:data?JSON.parse(data.notebook):{}})
  }
  const fields='r.id,r.spot,r.score,r.body,r.status,r.updated,m.nickname'
  if(get&&action==='reviews'){

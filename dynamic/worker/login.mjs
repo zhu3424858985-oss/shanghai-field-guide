@@ -1,3 +1,4 @@
+import {mailAction,mailReady,consume,invalid,unavailable} from './mail.mjs'
 import {randomBytes,createHash,scryptSync,timingSafeEqual} from 'node:crypto'
 import {Buffer} from 'node:buffer'
 
@@ -38,7 +39,7 @@ async function limited(q,ip,email){
  }
  return false
 }
-export async function login(req,env,q,user,action){
+export async function login(req,env,q,user,action,ctx){
  const h=req.headers
  if(req.method!=='POST'||h.get('origin')!==new URL(req.url).origin||h.get('content-type')!=='application/json'||!h.has('x-guide-account'))return response(403,'请从本站操作')
  if(user.uid&&h.get('x-guide-account')!==user.uid)return response(409,'账号已切换，请刷新页面')
@@ -49,6 +50,15 @@ export async function login(req,env,q,user,action){
  }
  if(Number(h.get('content-length'))>4096)return response(413,'表单过长')
  const b=await req.json().catch(()=>null)
+ if(!b||typeof b!=='object')return response(400,'表单格式有误')
+ if(['mail-setup','mail-enable','send-code'].includes(action))return mailAction(req,env,q,user,action,b,ctx)
+ if(action==='verify-email'){
+   if(user.method!=='password')return response(403,'请先登录')
+   const row=await q('SELECT digest FROM credentials WHERE uid=?',user.uid).first()
+   if(!row||!await consume(q,env,'verify',user.email,b.code,row.digest))return invalid()
+   await q('UPDATE credentials SET verified=1 WHERE uid=? AND digest=?',user.uid,row.digest).run()
+   return response(200)
+ }
  const link=action==='link-password',change=action==='change-password'
  if(link&&user.method!=='legacy'||change&&user.method!=='password'||!change&&!link&&user.uid)return response(403,'请刷新页面确认登录状态')
  const email=link||change?user.email:normalize(b?.email)
@@ -56,7 +66,16 @@ export async function login(req,env,q,user,action){
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return response(400,'请填写有效邮箱')
  if(typeof pw!=='string'||pw.length<10||pw.length>128||!pw.trim())return response(400,'密码需为 10–128 个字符')
  if(await limited(q,h.get('cf-connecting-ip')||'',email))return response(429,'操作过于频繁，请 10 分钟后再试')
- const existing=await q('SELECT uid,salt,digest FROM credentials WHERE email=?',email).first()
+ const existing=await q('SELECT uid,salt,digest,verified,linked FROM credentials WHERE email=?',email).first()
+ if(action==='reset'){
+   if(!await mailReady(q))return unavailable()
+   if(!(existing?.verified||existing?.linked)||!await consume(q,env,'reset',email,b.code,existing.digest))return invalid()
+   const salt=hex(16)
+   const changed=await env.DB.batch([
+     q('UPDATE credentials SET salt=?, digest=?, verified=1 WHERE uid=? AND digest=?',salt,derive(pw,salt).toString('hex'),existing.uid,existing.digest),
+     q('DELETE FROM sessions WHERE uid=?',existing.uid)])
+   return changed[0].meta.changes?response(200,null,''):invalid()
+ }
  let uid=user.uid
  const statements=[]
  if(action==='login'||change){
@@ -70,17 +89,19 @@ export async function login(req,env,q,user,action){
      statements.push(q('UPDATE credentials SET salt=?,digest=? WHERE uid=?',salt,derive(pw,salt).toString('hex'),uid),q('DELETE FROM sessions WHERE uid=?',uid))
    }
  }else{
+   const requireCode=!link&&await mailReady(q)
    if(existing||!link&&email===normalize(env.GUIDE_ADMIN_EMAIL))return response(409,'此邮箱不可注册，请登录或使用原账号入口')
    if(link){
      if(!await q('SELECT uid FROM members WHERE uid=?',uid).first())return response(403,'请先设置昵称')
    }else{
      const nick=typeof b.nickname==='string'?b.nickname.trim():''
      if(!nick||nick.length>18||/[<>&\u0000-\u001f]/.test(nick))return response(400,'请填写 1–18 字昵称')
+     if(requireCode&&!await consume(q,env,'signup',email,b.code))return invalid()
      uid='mail:'+crypto.randomUUID()
      statements.push(q('INSERT INTO members(uid,nickname,joined) VALUES(?,?,?)',uid,nick,Date.now()))
    }
    const salt=hex(16)
-   statements.push(q('INSERT INTO credentials(uid,email,salt,digest,linked) VALUES(?,?,?,?,?)',uid,email,salt,derive(pw,salt).toString('hex'),Number(link)))
+   statements.push(q('INSERT INTO credentials(uid,email,salt,digest,linked,verified) VALUES(?,?,?,?,?,?)',uid,email,salt,derive(pw,salt).toString('hex'),Number(link),Number(link||requireCode)))
  }
  const token=hex(32)
  statements.push(q('DELETE FROM sessions WHERE expires<=?',Date.now()),q('DELETE FROM attempts WHERE expires<=?',Date.now()),
