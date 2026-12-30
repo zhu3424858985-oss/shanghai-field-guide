@@ -5,7 +5,7 @@ window.Community=(()=>{
  const date=t=>new Date(t).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'})
  const labels={pending:'待审核',approved:'已公开',hidden:'未公开'}
  async function api(path,body){
-   const res=await fetch('/api/'+path,{cache:'no-store',signal:AbortSignal.timeout(12000),...body&&{
+   const res=await fetch('/api/'+path,{cache:'no-store',signal:AbortSignal.timeout(25000),...body&&{
      method:'POST',headers:{'Content-Type':'application/json','X-Guide-Account':me.uid},body:JSON.stringify(body),keepalive:JSON.stringify(body).length<15000}})
    const data=await res.json()
    if(!res.ok)throw Error(data.error||'请求失败')
@@ -80,15 +80,26 @@ window.Community=(()=>{
  }
  function mailSetup(){
    modal('邮件设置','<p>公众发信 · '+(me.mailReady?'已启用，更换配置前旧配置继续使用':'未启用')+'</p>'+
-   '<p>请用管理员邮箱注册 <a href="https://resend.com/api-keys" target="_blank" rel="noopener noreferrer">Resend</a> 并创建仅发送密钥。默认地址只测试管理员收件。换成已验证的自有域名地址并确认后才会启用公众发信。</p>'+
-   '<form autocomplete="off"><label>发件邮箱<input name="sender" value="onboarding@resend.dev" type="email" autocomplete="off" required></label><label>Resend API 密钥<input name="apiKey" type="password" autocomplete="new-password" minlength="20" maxlength="512" required></label><button class="cta">发送测试邮件</button></form>'+
+   '<form autocomplete="off"><label>发送方式<select name="provider"><option value="gmail">Gmail · Apps Script</option><option value="resend">Resend</option></select></label>'+
+   '<p id="mailHelp">在私有 <a href="https://script.google.com/home" target="_blank" rel="noopener noreferrer">Apps Script</a> 项目中运行 initialize，部署为以本人身份执行、所有人可访问的 Web 应用。<a href="/assets/guide-mail.txt" target="_blank" rel="noopener">查看脚本</a></p>'+
+   '<label><span id="endpointLabel">Web 应用网址</span><input name="endpoint" type="url" autocomplete="off" required></label><label><span id="keyLabel">GUIDE_KEY</span><input name="apiKey" type="password" autocomplete="new-password" minlength="20" maxlength="512" required></label><button class="cta">发送测试邮件</button></form>'+
    '<form><label>管理员收到的验证码<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><button class="cta">确认验证码</button></form><p role="status" id="mailStatus"></p>')
    const [setup,enable]=panel.querySelectorAll('form')
    const status=panel.querySelector('#mailStatus')
+   const help=panel.querySelector('#mailHelp'),initial=help.innerHTML
+   setup.elements.provider.onchange=()=>{
+     const gmail=setup.elements.provider.value==='gmail'
+     help.innerHTML=gmail?initial:'默认地址仅测试管理员收件，正式启用需已验证的域名。'
+     panel.querySelector('#endpointLabel').textContent=gmail?'Web 应用网址':'发件邮箱'
+     panel.querySelector('#keyLabel').textContent=gmail?'GUIDE_KEY':'Resend API 密钥'
+     setup.elements.endpoint.type=gmail?'url':'email'
+     setup.elements.endpoint.value=gmail?'':'onboarding@resend.dev'
+     setup.elements.apiKey.value=''
+   }
    setup.onsubmit=execute(async f=>{
      status.textContent='正在发送…'
      try{
-       await api('mail-setup',{sender:f.elements.sender.value.trim(),apiKey:f.elements.apiKey.value.trim()})
+       await api('mail-setup',{provider:f.elements.provider.value,endpoint:f.elements.endpoint.value.trim(),sender:f.elements.endpoint.value.trim(),apiKey:f.elements.apiKey.value.trim()})
        status.textContent='请在 10 分钟内输入收到的验证码。'
        enable.elements.code.focus()
      }catch(e){status.textContent=e.message}finally{f.elements.apiKey.value=''}
