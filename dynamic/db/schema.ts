@@ -10,3 +10,16 @@ export const reviews=sqliteTable('reviews',{
  status:text().notNull().default('pending'), updated:integer().notNull(),
  moderator:text(), moderated:integer()
 },t=>[uniqueIndex('one_per_spot').on(t.author,t.spot),index('public_feed').on(t.spot,t.status,t.updated)]);
+
+export const credentials=sqliteTable('credentials',{
+ uid:text().primaryKey().references(()=>members.uid),
+ email:text().notNull().unique(), salt:text().notNull(), digest:text().notNull(),
+ linked:integer().notNull().default(0)
+})
+export const sessions=sqliteTable('sessions',{
+ tokenHash:text().primaryKey(), uid:text().notNull().references(()=>credentials.uid),
+ expires:integer().notNull()
+},t=>[index('by_expiry').on(t.expires),index('by_member').on(t.uid)])
+export const attempts=sqliteTable('attempts',{
+ bucket:text().primaryKey(), expires:integer().notNull(), hits:integer().notNull()
+},t=>[index('attempt_expiry').on(t.expires)])

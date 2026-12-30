@@ -20,3 +20,13 @@
 @media(max-width:1150px){.head-right .mini-search{display:none}}
 @media(max-width:640px){#account{font-size:14px;padding:8px 10px}.head-right{gap:5px}.head-in .brand-copy{white-space:nowrap}}
 @media(max-width:380px){.head-in .brand-mark{display:none}}
+#emailForm{margin-top:1rem}
+#emailForm label{display:block;font-size:15px;font-weight:600}
+#emailForm input{font-size:16px;font-weight:400}
+#emailForm .cta{width:100%;font-size:16px;border-radius:12px}
+#emailForm p{font-size:14px}
+#emailForm #accountError{color:#a13620}
+#accountError:empty{display:none}
+#memberPanel #switchForm,#memberPanel a.quiet{border:none;background:none;padding-inline:0}
+#memberPanel a.quiet{color:#59675f;font-weight:400}
+#emailForm button:disabled{cursor:progress}

@@ -1,4 +1,4 @@
-// Identity is supplied only by the hosted sign-in gateway.
+import {identity,login} from './login.mjs'
 const keys=new Set(['fav','rate','ratefood','web','plan','planPrev','favPrev'].map(k=>'shspots.'+k))
 function reply(data,status=200){
  return Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
@@ -7,16 +7,18 @@ const fail=(message,status=400)=>reply({error:message},status)
 const clean=(s,max)=>typeof s==='string'&&s.trim()&&s.length<=max&&!/[\u0000-\u0008\u000b-\u001f]/.test(s)?s.trim():''
 export async function community(req,env,spots){
  const url=new URL(req.url), action=url.pathname.slice(5), h=req.headers
- const uid=h.get('oai-authenticated-user-id'), email=h.get('oai-authenticated-user-email')
- const authenticated=!!(uid&&email)
- const admin=authenticated&&!!env.GUIDE_ADMIN_EMAIL&&email.toLowerCase()===env.GUIDE_ADMIN_EMAIL.trim().toLowerCase()
  const q=(sql,...args)=>args.length?env.DB.prepare(sql).bind(...args):env.DB.prepare(sql)
+ const user=await identity(h,q,env)
+ const {uid,admin,method}=user
+ const authenticated=!!uid
+ if(['signup','login','logout','link-password','change-password'].includes(action))return login(req,env,q,user,action)
  const all=async(...a)=>(await q(...a).all()).results
  const get=req.method==='GET'
  const member=authenticated?await q('SELECT nickname,muted,version FROM members WHERE uid=?',uid).first():null
  if(get&&action==='me'){
    const data=member?await q('SELECT notebook,version FROM members WHERE uid=?',uid).first():null
-   return reply({authenticated,admin,uid:authenticated?uid:null,member:member&&{...member,version:data.version},store:data?JSON.parse(data.notebook):{}})
+   const linked=method==='legacy'&&!!await q('SELECT uid FROM credentials WHERE uid=?',uid).first()
+   return reply({authenticated,admin,method,linked,hasLegacy:!!h.get('oai-authenticated-user-id'),uid:authenticated?uid:null,member:member&&{...member,version:data.version},store:data?JSON.parse(data.notebook):{}})
  }
  const fields='r.id,r.spot,r.score,r.body,r.status,r.updated,m.nickname'
  if(get&&action==='reviews'){
