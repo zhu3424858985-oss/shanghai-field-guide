@@ -1671,7 +1671,7 @@ function renderEvents(){
 }
 function evStrip(){
   const n=upcomingCount();
-  return n ? '<a class="calendar-link" href="#/events">演出与展览 · '+n+' 项未结束<span>查看日历 →</span></a>' : '';
+  return n ? '<a class="calendar-link" href="#/events"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2"/></svg><strong>演出与展览</strong><small>'+n+' 项</small><span>查看日历 →</span></a>' : '';
 }
 const ZONES = [
   ['px', '浦西市区', '人民广场、外滩、南京路、静安寺都在 2 号线一条线上，一天两到三个比较舒服。'],
@@ -2609,6 +2609,7 @@ function renderPlan(){
     '<p class="plan-hint" id="planHint" aria-live="polite"></p>' +
     webFavBlock();
 
+  TripTools.mount(app,st);
   function findDay(id){
     for(let i = 0; i < st.alloc.length; i++) if(st.alloc[i].indexOf(id) > -1) return i;
     return -1;
@@ -3587,12 +3588,10 @@ function wxSpotInner(sid){
     ' · ' + Math.round(d.daily.temperature_2m_max[i]) + '° / ' + Math.round(d.daily.temperature_2m_min[i]) + '° · 雨 ' + rain + '%</b>' +
     '<span>' + msg + '</span></div></div>';
 }
-function wxDay(di){
+function wxDay(di,date){
   const d = wxData();
   if(!d) return '';
-  const base = new Date();
-  base.setDate(base.getDate() + di);
-  const key = base.getFullYear() + '-' + String(base.getMonth() + 1).padStart(2, '0') + '-' + String(base.getDate()).padStart(2, '0');
+  const key = date || TripTools.dateAt(evToday(),di);
   const i = d.daily.time.indexOf(key);
   if(i < 0) return '';
   const w = wmoOf(d.daily.weather_code[i]);

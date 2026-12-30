@@ -13,7 +13,7 @@
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.onload=resolve; script.onerror=reject;
-      script.src=src+'?v=3';document.body.appendChild(script);
+      script.src=src+'?v=8';document.body.appendChild(script);
     });
   }
   try{
