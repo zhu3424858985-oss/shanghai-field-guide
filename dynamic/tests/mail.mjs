@@ -1,14 +1,38 @@
 import {Miniflare,Response} from 'miniflare'
 import {readFileSync} from 'node:fs'
-import {randomUUID} from 'node:crypto'
+import {runInNewContext} from 'node:vm'
+import {randomUUID,createHmac} from 'node:crypto'
 import assert from 'node:assert/strict'
-const messages=[]
+const messages=[],seen=new Set()
+const gmail={provider:'gmail',endpoint:'https://script.google.com/macros/s/'+randomUUID()+'/exec',apiKey:randomUUID()+randomUUID()}
+const invoke=runInNewContext(readFileSync('public/assets/guide-mail.txt','utf8')+';doPost',{
+ ContentService:{createTextOutput:t=>t},
+ PropertiesService:{getScriptProperties:()=>({getProperty:()=>gmail.apiKey})},
+ Utilities:{computeHmacSha256Signature:(s,k)=>createHmac('sha256',k).update(s).digest(),base64Encode:b=>b.toString('base64')},
+ LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
+ CacheService:{getScriptCache:()=>({get:n=>seen.has(n),put:n=>seen.add(n)})},
+ MailApp:{getRemainingDailyQuota:()=>90,sendEmail:({to,body,subject})=>messages.push({email:to,code:body.match(/\d{6}/)[0],subject})}
+})
+let pendingReply
+
 const mf=new Miniflare({
  compatibilityDate:'2026-05-15',compatibilityFlags:['nodejs_compat'],
  modules:true,modulesRules:[{type:'ESModule',include:['**/*.mjs']}],
  scriptPath:'test-mail.mjs',script:`import {community} from './worker/community.mjs';export default {fetch(r,env){return community(r,env,new Set(['bund']))}}`,
  bindings:{GUIDE_ADMIN_EMAIL:'owner@example.test',GUIDE_MAIL_SECRET:randomUUID()},d1Databases:['DB'],
  outboundService:async req=>{
+   if(req.url===gmail.endpoint){
+     const contents=await req.text(),e={postData:{contents}}
+     const {payload}=JSON.parse(contents)
+     assert.equal(invoke({postData:{contents:JSON.stringify({payload,signature:'wrong'})}}),'invalid')
+     pendingReply=invoke(e)
+     assert.equal(invoke(e),'duplicate')
+     return new Response(null,{status:302,headers:{location:'https://script.googleusercontent.com/macros/echo'}})
+   }
+   if(req.url==='https://script.googleusercontent.com/macros/echo'){
+     assert.equal(req.method,'GET')
+     return new Response(pendingReply)
+   }
    assert.equal(req.url,'https://api.resend.com/emails')
    const data=await req.json()
    assert.match(req.headers.get('authorization'),/^Bearer re_/)
@@ -45,7 +69,9 @@ try{
  legacy=true;uid='owner'
  await db.prepare('DELETE FROM attempts').run()
  messages.length=0
- await call('mail-setup',{sender:'service@example.test',apiKey})
+ await call('mail-setup',{...gmail,endpoint:'https://example.test/'},400)
+ await call('mail-setup',gmail)
+ assert.match(messages[0].subject,/启用网站发信/)
  assert.equal(messages[0].email,'owner@example.test')
  assert.equal((await call('me')).mailReady,false)
  await call('mail-enable',{code:messages[0].code})
@@ -56,6 +82,7 @@ try{
  await call('signup',signup,400)
  await call('send-code',{purpose:'signup',email})
  await call('send-code',{purpose:'signup',email},429)
+ assert.match(messages.at(-1).subject,/注册账号/)
  await call('signup',{...signup,code:messages.at(-1).code})
  const oldCookie=cookie
  cookie=''
@@ -63,6 +90,7 @@ try{
  async function send(){
    await db.prepare('DELETE FROM attempts').run()
    await call('send-code',{email,purpose:'reset'})
+   assert.match(messages.at(-1).subject,/重置密码/)
    return messages.at(-1).code
  }
  const expired=await send()

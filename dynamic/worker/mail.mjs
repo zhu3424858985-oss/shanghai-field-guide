@@ -42,6 +42,20 @@ export async function consume(q,env,purpose,email,code,context=''){
 async function deliver(config,email,code,purpose){
  const label={signup:'注册账号',reset:'重置密码',verify:'验证邮箱',setup:config.test?'测试管理员收件':'启用网站发信'}[purpose]
  try{
+   if(config.provider==='gmail'){
+     const nonce=randomBytes(16).toString('hex')
+     const payload=JSON.stringify([Date.now(),nonce,purpose,email,code])
+     const signature=createHmac('sha256',config.apiKey).update(payload).digest('base64')
+     const signal=AbortSignal.timeout(20000)
+     let res=await fetch(config.endpoint,{method:'POST',redirect:'manual',signal,
+       headers:{'Content-Type':'application/json'},body:JSON.stringify({payload,signature})})
+     if([302,303].includes(res.status)){
+       const url=new URL(res.headers.get('location'))
+       if(url.origin!=='https://script.googleusercontent.com')return false
+       res=await fetch(url.href,{redirect:'manual',signal})
+     }
+     return res.status===200 && (await res.text())==='sent:'+nonce
+   }
    const response=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),
     headers:{Authorization:'Bearer '+config.apiKey,'content-type':'application/json',accept:'application/json'},
     body:JSON.stringify({from:'上海 · 一处一处 <'+config.sender+'>',to:[email],
@@ -71,7 +85,13 @@ export async function mailAction(req,env,q,user,action,b,ctx){
  const email=setup||purpose==='verify'?user.email:typeof b.email==='string'?b.email.trim().toLowerCase():''
  if(!validEmail(email))return result('请检查邮箱格式')
  let config,context=''
- if(setup){
+ if(setup&&b.provider==='gmail'){
+   if(typeof b.endpoint!=='string'||!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{30,256}\/exec$/.test(b.endpoint)||
+      typeof b.apiKey!=='string'||!/^([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}){2}$/i.test(b.apiKey))
+     return result('请检查 Apps Script 的 /exec 地址和 GUIDE_KEY')
+   config={provider:'gmail',endpoint:b.endpoint,apiKey:b.apiKey}
+   context=seal(env,config)
+ }else if(setup){
    const sender=typeof b.sender==='string'?b.sender.trim().toLowerCase():''
    const test=sender==='onboarding@resend.dev'
    if(!validEmail(sender)||!test&&/@(?:.*\.)?resend\.dev$/.test(sender)||typeof b.apiKey!=='string'||!/^re_[A-Za-z0-9_-]{17,509}$/.test(b.apiKey))return result('请检查 Resend 发件邮箱和 API 密钥')
@@ -93,7 +113,7 @@ export async function mailAction(req,env,q,user,action,b,ctx){
  }
  const code=String(randomInt(100000,1000000))
  const key=keyFor(env,purpose,email),mac=macFor(env,key,code,context),now=Date.now()
- if(!await deliver(config,email,code,purpose))return setup?result('测试发送失败，请检查 Resend 密钥和发信权限。默认地址仅能发送到 Resend 注册邮箱',502):purpose==='reset'?result():result('邮件未能发送，请稍后重试',502)
+ if(!await deliver(config,email,code,purpose))return setup?result(config.provider==='gmail'?'Gmail 发信未确认，请检查部署权限、密钥和当日额度':'测试发送失败，请检查 Resend 密钥和发信权限。默认地址仅能发送到 Resend 注册邮箱',502):purpose==='reset'?result():result('邮件未能发送，请稍后重试',502)
  const statements=[q('DELETE FROM mail_codes WHERE expires<=?',now),
    q('INSERT OR REPLACE INTO mail_codes(key,mac,expires,tries,issued) VALUES(?,?,?,?,?)',key,mac,now+10*minute,5,now)]
  if(setup)statements.push(q("INSERT OR REPLACE INTO mail_settings(slot,sealed,updated) VALUES('resend-pending',?,?)",context,now))
