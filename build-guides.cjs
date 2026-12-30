@@ -1,10 +1,9 @@
-// Run node build-guides.cjs after editing the trusted SPOTS data in index.html.
+// Run node build-guides.cjs after editing the data/spots.json.
 const fs = require('node:fs');
-const vm = require('node:vm');
+
 const base = 'https://zhu3424858985-oss.github.io/shanghai-field-guide/';
 let home = fs.readFileSync('index.html','utf8');
-const data = home.match(/const U = [\s\S]*?const SPOTS = \[[\s\S]*?\n\];/)[0];
-const spots = vm.runInNewContext(data+'\nSPOTS', {}, {timeout:2000});
+const spots = JSON.parse(fs.readFileSync('data/spots.json','utf8'));
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const json = obj => '<script type="application/ld+json">'+JSON.stringify(obj).replaceAll('<','\\u003c')+'</script>';
 const brand = '上海 · 一处一处';
@@ -80,14 +79,7 @@ home=home.replace(/<!-- meta:start -->[\s\S]*?<!-- meta:end -->|<meta name="desc
 .replace(/\n  <title>上海 · 一处一处｜[^<]*<\/title>/,'')
 .replace(/<!-- guides:start -->[\s\S]*?<!-- guides:end -->\n?/,'')
 .replace('<footer class="foot">',index+'\n<footer class="foot">')
-.replace(/<main id="app" class="wrap">[\s\S]*?<\/main>/,`<main id="app" class="wrap"><div class="seo-fallback"><h1>上海旅游攻略与自由行路线</h1><p>${desc}</p></div></main>`)
+.replace(/<main id="app" class="wrap" tabindex="-1">[\s\S]*?<\/main>/,`<main id="app" class="wrap" tabindex="-1"><div class="seo-fallback"><h1>上海旅游攻略与自由行路线</h1><p>${desc}</p></div></main>`)
 .replace(/<script type="application\/ld\+json">.*?<\/script>/,json({'@context':'https://schema.org','@type':'ItemList',name:'上海景点攻略',itemListElement:spots.map((s,i)=>({'@type':'ListItem',position:i+1,name:name(s),url:base+path(s.id)}))}));
-if(!home.includes('.guide-directory{')) home=home.replace('  </style>',`
-.guide-directory{margin:36px auto;font-size:14px;color:#823a24}
-.guide-directory summary{cursor:pointer;padding:12px 0;color:var(--ink)}
-.guide-directory div{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-.guide-directory a:hover{text-decoration:underline}
-@media print{.guide-directory{display:none}}
-  </style>`);
 fs.writeFileSync('index.html',home);
 fs.writeFileSync('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(url=>'  <url><loc>'+url+'</loc></url>').join('\n')+'\n</urlset>\n');
