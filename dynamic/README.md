@@ -56,6 +56,15 @@
 
 服务端使用 GUIDE_MAIL_SECRET 保护发信配置及验证码摘要，密钥须在部署平台单独配置并妥善保留。迁移文件为 drizzle/0002_mail_codes.sql。完整工程中运行 node tests/mail.mjs，使用隔离 D1 和实际脚本与模拟 MailApp 测试，无需真实密钥，不会发送邮件。
 
+## 游客访问实测（2026-12-30）
+
+**无需登录 ChatGPT 或注册本站账号，即可打开[动态网站](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/)，浏览景点和活动，并进入行程规划页面。**
+
+- 正式站的访问权限为公开（`public`）。不携带 Cookie 或登录凭据发起独立请求，首页、景点数据和活动数据均返回 HTTP 200，`/api/me` 确认访客未登录。
+- 在普通浏览器中以游客身份打开首页、[活动日历](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/#/events)和[行程规划](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/#/plan)，均正常显示，未出现强制登录 ChatGPT 的提示。
+
+本次未直接使用浏览器无痕窗口。跨设备同步收藏和发表评价仍需登录本站邮箱账号。
+
 ## 邮箱功能实测
 
 2026 年 12 月 30 日，测试用户在[动态会员版](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/)使用 QQ 邮箱完成注册与密码找回。验证码由管理员 Gmail 通过 Google Apps Script 实际发送。下表按北京时间列出成功操作，相关接口均返回 HTTP 200。
