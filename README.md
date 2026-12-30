@@ -18,6 +18,15 @@ Shanghai Field Guide 是一份可以用来安排上海自由行的旅行指南�
 
 动态站以 Cloudflare Workers 运行服务端接口，D1 保存数据。权限检查、数据库迁移与前端改造见 dynamic 目录。使用 Node.js 24 在该目录执行 `node tests/accounts.mjs` 运行隔离测试。动态站独立部署，修改 Pages 不会更新动态站。
 
+### 游客访问实测（2026-12-30）
+
+**无需登录 ChatGPT 或注册本站账号，即可打开[动态网站](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/)，浏览景点和活动，并进入行程规划页面。**
+
+- 正式站的访问权限为公开（`public`）。不携带 Cookie 或登录凭据发起独立请求，首页、景点数据和活动数据均返回 HTTP 200，`/api/me` 确认访客未登录。
+- 在普通浏览器中以游客身份打开首页、[活动日历](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/#/events)和[行程规划](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/#/plan)，均正常显示，未出现强制登录 ChatGPT 的提示。
+
+本次未直接使用浏览器无痕窗口。跨设备同步收藏和发表评价仍需登录本站邮箱账号。
+
 ### 邮箱功能实测
 
 2026 年 12 月 30 日，[动态会员版](https://shanghai-field-guide-trips.persistentcrane256.chatgpt.site/)通过了从注册到找回密码的完整测试。网站通过 Gmail 和 Google Apps Script 发信，测试用户在 QQ 邮箱收到注册和重置验证码，完成注册后退出账号，通过「忘记密码？」重置密码，并用新密码重新登录。
