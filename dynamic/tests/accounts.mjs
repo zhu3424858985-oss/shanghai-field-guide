@@ -6,6 +6,7 @@ const db=new DatabaseSync(':memory:')
 db.exec(readFileSync('drizzle/0000_accounts.sql','utf8'))
 db.exec(readFileSync('drizzle/0001_email_login.sql','utf8'))
 db.exec(readFileSync('drizzle/0002_mail_codes.sql','utf8'))
+db.exec(readFileSync('drizzle/0003_lucky_forge.sql','utf8'))
 const env={GUIDE_ADMIN_EMAIL:'owner@example.test',DB:{prepare(sql){
  const stmt=db.prepare(sql)
  return {first:()=>stmt.get(),all:()=>({results:stmt.all()}),bind(...params){return {first:()=>stmt.get(...params),all:()=>({results:stmt.all(...params)}),run:()=>({meta:stmt.run(...params)})}}}

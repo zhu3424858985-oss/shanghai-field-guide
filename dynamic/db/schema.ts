@@ -30,3 +30,15 @@ export const challenges=sqliteTable('mail_codes',{
  key:text().primaryKey(), mac:text().notNull(), expires:integer().notNull(),
  tries:integer().notNull(), issued:integer().notNull()
 },t=>[index('mail_expiry').on(t.expires)])
+
+export const cmsContent=sqliteTable('cms_content',{
+ id:text().primaryKey(),kind:text().notNull(),payload:text().notNull(),
+ visible:integer().notNull(),revision:text().notNull(),updated:integer().notNull(),
+ image:text()
+})
+export const cmsAudit=sqliteTable('cms_audit',{
+ id:text().primaryKey(),actor:text().notNull(),action:text().notNull(),target:text().notNull(),at:integer().notNull()
+},t=>[index('audit_time').on(t.at)])
+export const cmsViews=sqliteTable('cms_views',{
+ day:text().primaryKey(),hits:integer().notNull()
+})

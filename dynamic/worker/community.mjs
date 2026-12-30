@@ -1,3 +1,4 @@
+import {activeSpots,content,saveContent,audit} from './cms.mjs'
 import {dashboard} from './dashboard.mjs'
 import {mailReady} from './mail.mjs'
 import {identity,login} from './login.mjs'
@@ -13,10 +14,16 @@ export async function community(req,env,spots,ctx){
  const user=await identity(h,q,env)
  const {uid,admin,method}=user
  const authenticated=!!uid
- if(['mail-setup','mail-enable','send-code','reset','verify-email','signup','login','logout','link-password','change-password'].includes(action))return login(req,env,q,user,action,ctx)
+ if(['mail-setup','mail-enable','send-code','reset','verify-email','signup','login','logout','link-password','change-password'].includes(action)){
+   const result=await login(req,env,q,user,action,ctx)
+   if(admin&&result.ok&&['mail-enable','mail-setup'].includes(action))await audit(q,uid,action==='mail-enable'?'启用发信':'测试发信','邮件设置')
+   return result
+ }
  const all=async(...a)=>(await q(...a).all()).results
  const get=req.method==='GET'
  const member=authenticated?await q('SELECT nickname,muted,version FROM members WHERE uid=?',uid).first():null
+ if(get&&(action==='content'||action==='cms'||action.startsWith('cover/')))return content({action,get,q,all,env,uid,admin,member,reply,fail,url})
+ if(['reviews','review','dashboard'].includes(action))spots=await activeSpots(all,spots)
  if(get&&action==='me'){
    const data=member?await q('SELECT notebook,version FROM members WHERE uid=?',uid).first():null
    const linked=method==='legacy'&&!!await q('SELECT uid FROM credentials WHERE uid=?',uid).first()
@@ -80,12 +87,17 @@ export async function community(req,env,spots,ctx){
    return r.meta.changes?reply({ok:true}):fail('未找到你的留言',404)
  }
  if(!admin)return fail('仅管理员可用',403)
+ if(action==='cms')return saveContent({b,uid,q,env,spots,reply,fail})
  if(action==='moderate'&&['approved','hidden'].includes(b.status)&&typeof b.id==='string'&&Number.isSafeInteger(b.updated)){
    const r=await q('UPDATE reviews SET status=?,moderator=?,moderated=? WHERE id=? AND updated=?',b.status,uid,Date.now(),b.id,b.updated).run()
+   if(r.meta.changes)await audit(q,uid,b.status==='approved'?'通过评价':'隐藏评价','评价 '+b.id.slice(0,8))
    return r.meta.changes?reply({ok:true}):fail('留言已变更，请刷新',409)
  }
  if(action==='mute'&&typeof b.uid==='string'&&uid!==b.uid&&typeof b.muted==='boolean'){
+   const target=await q('SELECT nickname FROM members WHERE uid=?',b.uid).first()
+   if(!target)return fail('未找到会员',404)
    await q('UPDATE members SET muted=? WHERE uid=?',Number(b.muted),b.uid).run()
+   await audit(q,uid,b.muted?'限制留言':'恢复留言',target.nickname)
    return reply({ok:true})
  }
  return fail('无效操作')

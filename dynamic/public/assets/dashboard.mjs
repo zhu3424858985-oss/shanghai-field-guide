@@ -35,12 +35,13 @@ export function openDashboard({panel,modal,execute,api,me,safe,date,labels,mailS
    const html=tab?(tab===1?members(list):reviews(list))+
      `<div class="dash-foot">${button('上一页','data-prev'+(offset?'':' disabled'))}第 ${offset/50+1} 页${button('下一页','data-next'+(list.length<50?' disabled':''))}</div>`:overview(data)
    modal('后台管理',`<div class="dash"><div class="dash-nav">${tabs.map((t,i)=>button(t,'data-tab="'+i+'" aria-pressed="'+(tab===i)+'"',tab===i)).join('')}
-     ${button('刷新','data-refresh')}${button('邮件设置','data-mail')}</div>${html}<small role="status"></small></div>`)
+     ${button('内容管理','data-cms')}${button('刷新','data-refresh')}${button('邮件设置','data-mail')}</div>${html}<small role="status"></small></div>`)
    const root=panel.querySelector('.dash')
    const bind=(sel,fn)=>root.querySelectorAll(sel).forEach(el=>{el.onclick=execute(fn)})
    bind('[data-tab]',el=>render(Number(el.dataset.tab)))
    bind('[data-refresh]',()=>render(tab,offset))
    bind('[data-mail]',mailSetup)
+   bind('[data-cms]',async()=>{const {editor}=await import('./editor.mjs?v=1');return editor({panel,modal,api,safe,execute,back:()=>render()})})
    bind('[data-prev]',()=>render(tab,offset-50))
    bind('[data-next]',()=>render(tab,offset+50))
    bind('[data-user]',async el=>{

@@ -39,11 +39,14 @@
     const appEl = document.getElementById('app');
     const spotsCount = SPOTS.length;
     const shotCount = SPOTS.reduce(function(total, s){ return total + s.shoot.length; }, 0);
+    const message=window.guideData.notice
+    const announcement=message?'<aside class="city-notice"><b>'+esc(message.name)+'</b><span>'+esc(message.description)+'</span></aside>':''
+    if(!spotsCount){appEl.innerHTML=announcement+'<p>暂无上架景点</p><a href="#/events">查看活动</a>';return}
     const heroMain = SPOTS.find(function(s){ return s.id === 'bund'; }) || SPOTS[0];
     const heroSide = SPOTS.find(function(s){ return s.id === 'wukang'; }) || SPOTS[2] || SPOTS[0];
 
     appEl.innerHTML =
-      '<div class="home-v2">' +
+      '<div class="home-v2">' + announcement +
         '<section class="hero home-hero">' +
           '<div class="hero-copy">' +
             '<p class="eyebrow"><i class="eyebrow-dot"></i>Shanghai Field Guide</p>' +
@@ -71,8 +74,8 @@
             '<div class="hero-stamp">SHANGHAI<b>FIELD NOTES · 26/27</b></div>' +
             '<div class="hero-float">' +
               '<span>本季推荐 · CITYWALK</span>' +
-              '<b>从武康路，走到安福路</b>' +
-              '<a href="#/spot/wukang">看 3 小时散步攻略 →</a>' +
+              '<b>'+esc(heroSide.name)+'</b>' +
+              '<a href="#/spot/'+heroSide.id+'">看散步攻略 →</a>' +
             '</div>' +
           '</div>' +
           '<div class="hero-tools">' +
@@ -193,7 +196,7 @@
 
     return '<article class="card" data-id="' + s.id + '">' +
       '<div class="ph">' +
-        imgTag(s.img, s.name+(s.photo?"":" · 主题插画")) +
+        imgTag(s.img, s.name+(s.photo||s.customCover?"":" · 主题插画")) +
         '<span class="card-no">' + s.no + '</span>' +
         '<span class="card-type">' + safeText(m.type || '上海') + '</span>' +
         '<button type="button" class="fav'+(isFav(s.id)?' on':'')+'" data-fav="'+s.id+'" aria-label="收藏'+esc(s.name)+'" aria-pressed="'+isFav(s.id)+'">★</button>' +
@@ -235,6 +238,8 @@
       const txt = heading.textContent;
       const def = sectionDefs.find(function(item){ return txt.indexOf(item[1]) > -1; });
       if(!def) return;
+      if((def[0]==='shots'&&!sec.querySelector('.shots li'))||
+         (['food','stay','tips'].includes(def[0])&&!sec.querySelector('li'))){sec.remove();return}
       const fold=document.createElement('details');
       fold.id='sec-'+def[0];
       fold.className='spot-fold';

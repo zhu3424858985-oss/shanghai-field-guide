@@ -13,12 +13,16 @@
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.onload=resolve; script.onerror=reject;
-      script.src=src+'?v=8';document.body.appendChild(script);
+      script.src=src+'?v=9';document.body.appendChild(script);
     });
   }
   try{
     const [spots,events]=await Promise.all([dataset('spots'),dataset('events').catch(()=>[])]);
-    window.guideData={spots,events};
+    const {merge}=await import('/assets/catalog.mjs?v=1')
+    const response=await fetch('/api/content',{cache:'no-store',signal:controller.signal})
+    if(!response.ok)throw Error('内容暂时不可用')
+    window.guideBase={spots,events}
+    window.guideData=merge(window.guideBase,(await response.json()).items)
     await Community.init();
     await load('assets/app.js');
     await load('assets/ui.js');
