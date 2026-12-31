@@ -27,6 +27,8 @@ window.Community=(()=>{
    }finally{saving=false}
  }
  function change(k,v){
+   // 已同步且内容相同的写入无需重复保存。失败或等待中的改动仍保留重试。
+   if(!dirty && (v===null ? !Object.hasOwn(me.store,k) : me.store[k]===String(v)))return
    if(v===null)delete me.store[k];else me.store[k]=String(v)
    dirty=true;queueMicrotask(sync)
  }

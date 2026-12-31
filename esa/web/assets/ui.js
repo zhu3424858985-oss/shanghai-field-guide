@@ -170,7 +170,7 @@
 
     return '<article class="card" data-id="' + s.id + '">' +
       '<div class="ph">' +
-        imgTag(s.img, s.name+(s.photo||s.customCover?"":" · 主题插画")) +
+        imgTag(window.guideBuild?.thumbs[s.img] || s.img, s.name+(s.photo||s.customCover?"":" · 主题插画")) +
         '<span class="card-no">' + s.no + '</span>' +
         '<span class="card-type">' + safeText(m.type || '上海') + '</span>' +
         '<button type="button" class="fav'+(isFav(s.id)?' on':'')+'" data-fav="'+s.id+'" aria-label="收藏'+esc(s.name)+'" aria-pressed="'+isFav(s.id)+'">★</button>' +

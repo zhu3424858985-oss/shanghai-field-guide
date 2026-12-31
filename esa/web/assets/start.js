@@ -1,9 +1,10 @@
 // Load the two content files before attaching routes. Static guide links remain available on failure.
 (async function start(){
+  const files=window.guideBuild?.files||{};
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),15000);
   async function dataset(name){
-    const response=await fetch('data/'+name+'.json?v=3',{signal:controller.signal});
+    const response=await fetch(files['data/'+name+'.json']||'data/'+name+'.json?v=3',{signal:controller.signal});
     if(!response.ok) throw new Error(name);
     const items=await response.json();
     if(!Array.isArray(items)) throw new Error(name);
@@ -13,12 +14,12 @@
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.onload=resolve; script.onerror=reject;
-      script.src=src+'?v=11';document.body.appendChild(script);
+      script.src=files[src]||src+'?v=11';document.body.appendChild(script);
     });
   }
   try{
     const [spots,events]=await Promise.all([dataset('spots'),dataset('events').catch(()=>[])]);
-    const {merge}=await import('/assets/catalog.mjs?v=1')
+    const {merge}=await import(files['assets/catalog.mjs']||'/assets/catalog.mjs?v=1')
     // 会员服务故障时仍可看内置资料和规划路线。旧账号内容不写入游客存储。
     window.guideBase={spots,events}
     const read=async name=>{
@@ -26,7 +27,9 @@
       if(!r.ok)throw Error(name)
       return r.json()
     }
-    const [content,user]=await Promise.all([read('content').catch(()=>null),read('me').catch(()=>null)])
+    const initial=window.guideBuild ? await read('bootstrap').catch(()=>null) : null
+    const [content,user]=initial ? [initial.content,initial.user] :
+      await Promise.all([read('content').catch(()=>null),read('me').catch(()=>null)])
     const live=Array.isArray(content?.items)
     window.guideData=merge(window.guideBase,live?content.items:[])
     await Community.init(live&&typeof user?.authenticated==='boolean'?user:{offline:true})
