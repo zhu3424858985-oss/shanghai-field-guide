@@ -3308,3 +3308,17 @@ img.guide-photo:not(.loaded){opacity:0}
 #backup-help{width:100%;min-width:0;font-size:14px;text-align:left}
 #backup-help summary{cursor:pointer;line-height:2;color:var(--guide-ink)}
 #backup-help textarea{display:block;width:100%;font:16px/1.5 monospace;margin:8px 0;padding:8px;border:1px solid #b6c9c0;border-radius:10px}
+
+/* 为托管平台右下角的折叠徽标留出空间，保留系统安全区。 */
+@media screen {
+  body:has(#nl-badge-frame) .to-top {bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  body:has(#nl-badge-frame) .foot {padding-bottom:84px}
+}
+@media screen and (max-width:700px) {
+  body:has(#nl-badge-frame) {padding-bottom:calc(144px + env(safe-area-inset-bottom,0px))}
+  body:has(#nl-badge-frame) .foot {padding-bottom:24px}
+  body:has(#nl-badge-frame) .mobile-dock {bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  body:has(#nl-badge-frame) .to-top {bottom:calc(141px + env(safe-area-inset-bottom,0px))}
+  body:has(#nl-badge-frame) #syncNote {bottom:calc(148px + env(safe-area-inset-bottom,0px))}
+  html:has(#nl-badge-frame) {scroll-padding-bottom:calc(144px + env(safe-area-inset-bottom,0px))}
+}
