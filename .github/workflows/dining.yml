@@ -17,13 +17,52 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Fetch Shanghai extract with bounded retries
+        id: fetch
+        run: |
+          if curl --fail --silent --show-error --location --proto '=https' \
+            --retry 4 --retry-all-errors --retry-delay 8 --retry-max-time 300 \
+            --connect-timeout 20 --max-time 150 --remove-on-error \
+            https://download.geofabrik.de/asia/china/shanghai/shanghai-latest.osm.pbf \
+            -o /tmp/shanghai.osm.pbf && test -s /tmp/shanghai.osm.pbf; then
+            echo "fresh=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "fresh=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify last published snapshot when upstream is unavailable
+        if: steps.fetch.outputs.fresh == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/dining.json?ref=visitor-data" > /tmp/previous.json
+          python3 -I - <<'PY'
+          import datetime as dt, json, os
+          with open('/tmp/previous.json') as f:
+              old = json.load(f)
+          for key in ('foods', 'places'):
+              rows = old[key]
+              if not isinstance(rows, list) or len(rows) < 100 or not all(
+                  isinstance(row, list) and len(row) >= 3 and isinstance(row[0], str)
+                  and 30.65 <= row[1] <= 31.9 and 120.82 <= row[2] <= 122.1 for row in rows):
+                  raise ValueError('Invalid previous snapshot: ' + key)
+          stamp = dt.datetime.fromisoformat(old['at'])
+          age = dt.datetime.now(dt.timezone.utc) - stamp
+          msg = 'Geofabrik download failed. No update. Retained snapshot: ' + stamp.isoformat()
+          print('::warning::' + msg)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              print(msg, file=summary)
+          if age > dt.timedelta(hours=72):
+              raise SystemExit('Snapshot older than 72h. Check upstream availability.')
+          PY
       - name: Extract Shanghai dining and attractions
+        if: steps.fetch.outputs.fresh == 'true'
         run: |
           python3 -m venv /tmp/geo
           /tmp/geo/bin/pip install --only-binary=:all: osmium==4.2.0
-          curl -fsSL --retry 2 --max-time 180 https://download.geofabrik.de/asia/china/shanghai/shanghai-latest.osm.pbf -o /tmp/shanghai.osm.pbf
           /tmp/geo/bin/python build-dining.py
       - name: Publish only the derived map data
+        if: steps.fetch.outputs.fresh == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -35,3 +74,4 @@ jobs:
           data=dict(sha=sha,branch='visitor-data',message='Refresh OSM Shanghai dining and attractions',content=content)
           subprocess.run(['gh','api',path,'--method','PUT','--input','-','--silent'],input=json.dumps(data).encode(),check=True)
           PY
+          echo "Published fresh Shanghai map snapshot." >> "$GITHUB_STEP_SUMMARY"
