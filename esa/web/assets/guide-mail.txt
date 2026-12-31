@@ -1,0 +1,39 @@
+// Shanghai Guide. Run initialize once as the sending account.
+function initialize() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('GUIDE_KEY')) {
+    props.setProperty('GUIDE_KEY', Utilities.getUuid() + Utilities.getUuid());
+  }
+  MailApp.getRemainingDailyQuota();
+}
+
+function doPost(e) {
+  const reply = value => ContentService.createTextOutput(value);
+  try {
+    const {payload, signature} = JSON.parse(e.postData.contents);
+    if (typeof payload !== 'string' || payload.length > 600 || typeof signature !== 'string') return reply('invalid');
+    const key = PropertiesService.getScriptProperties().getProperty('GUIDE_KEY');
+    if (!key) return reply('unconfigured');
+    const expected = Utilities.base64Encode(Utilities.computeHmacSha256Signature(payload, key));
+    let mismatch = expected.length ^ signature.length;
+    for (let i = 0; i < expected.length; i++) mismatch |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
+    if (mismatch) return reply('invalid');
+    const [time, nonce, purpose, email, code] = JSON.parse(payload);
+    if (!Number.isSafeInteger(time) || Math.abs(Date.now() - time) > 120000 ||
+        !/^[a-f0-9]{32}$/.test(nonce) || !/^[0-9]{6}$/.test(code) ||
+        !/^[^\s@<>;,]+@[^\s@<>;,]+\.[^\s@<>;,]+$/.test(email) ||
+        !['setup','signup','verify','reset'].includes(purpose)) return reply('invalid');
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(3000)) return reply('busy');
+    try {
+      const cache = CacheService.getScriptCache();
+      if (cache.get(nonce)) return reply('duplicate');
+      if (MailApp.getRemainingDailyQuota() < 1) return reply('quota');
+      cache.put(nonce, 'used', 300);
+    } finally { lock.releaseLock(); }
+    const label = {setup:'启用网站发信', signup:'注册账号', verify:'验证邮箱', reset:'重置密码'}[purpose];
+    MailApp.sendEmail({to:email, name:'上海 · 一处一处', subject:'上海 · 一处一处｜'+label+'验证码',
+      body:'您正在'+label+'，验证码为 '+code+'，10 分钟内有效，仅可使用一次。请勿向任何人透露。若非本人操作，请忽略此邮件。'});
+    return reply('sent:' + nonce);
+  } catch (err) { return reply('failed'); }
+}

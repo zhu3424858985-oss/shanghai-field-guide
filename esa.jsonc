@@ -1,0 +1,8 @@
+{
+  "name":"shanghai-field-guide",
+  "entry":"./esa/entry.js",
+  "installCommand":"",
+  "buildCommand":"node esa/build.mjs",
+  "assets":{"directory":"./dist"},
+  "edgeFunctionFirst":["/api/*"]
+}
